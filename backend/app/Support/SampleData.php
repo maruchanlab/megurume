@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use Database\Seeders\AdminSeeder;
+use Database\Seeders\GenreSeeder;
 use Database\Seeders\SystemTestSeeder;
 use Faker\Factory;
 use Illuminate\Support\Facades\DB;
@@ -68,11 +69,28 @@ class SampleData
 
         try {
             DB::transaction(function () use ($pattern, $users, $restaurants, $seed, $reset, $directory) {
+                if (! $reset && $this->hasData()) {
+                    throw new RuntimeException('既存データがあります。作り直す場合は --reset を付けてください。');
+                }
+
+                if ($reset || $pattern === 'system-test') {
+                    $profile = $pattern === 'system-test' ? [
+                        'username' => 'かんり',
+                        'full_name' => '管理者',
+                        'full_name_kana' => 'カンリシャ',
+                        'phone_number' => null,
+                    ] : [];
+                    app(AdminSeeder::class)->run($profile);
+                }
+
                 if ($reset) {
-                    app(AdminSeeder::class)->run();
                     $this->deleteRows();
-                } elseif ($this->hasData()) {
-                    throw new RuntimeException('既存データがあります。作り直す場合は --reset --yes を付けてください。');
+                }
+
+                if ($pattern === 'system-test') {
+                    $this->seedSystemTest($directory);
+
+                    return;
                 }
 
                 app(SystemTestSeeder::class)->run();
@@ -115,6 +133,93 @@ class SampleData
                 }
                 $query->delete();
             }
+        }
+    }
+
+    private function seedSystemTest(string $directory): void
+    {
+        app(GenreSeeder::class)->run();
+        $genres = DB::table('genres')->pluck('id', 'display_order');
+        $now = now();
+        $employees = [
+            ['shain1', 'たなか', '田中和明', 'タナカカズアキ', 2, '1234', false],
+            ['shain2', 'あい', '佐藤愛', 'サトウアイ', 7, '2345', true],
+            ['shain3', 'たろう', '坂本太郎', 'サカモトタロウ', 4, '3456', true],
+            ['shain4', 'さとう', '佐藤次郎', 'サトウジロウ', 5, '4567', true],
+            ['shain5', 'じろう', '山田次郎', 'ヤマダジロウ', 6, '5678', false],
+            ['lock01', '制限確認', '制限 確認', 'セイゲンカクニン', 9, 'Test-login-01!', true],
+            ['pw01', '変更確認', '変更 確認', 'ヘンコウカクニン', 10, 'Test-login-01!', true],
+            ['reset01', '再設定確認', '再設定 確認', 'サイセッテイカクニン', 11, 'Test-login-01!', true],
+            ['delete01', '削除確認', '削除 確認', 'サクジョカクニン', 12, 'Test-login-01!', true],
+            ['view01', '表示確認1', '表示 確認1', 'ヒョウジカクニン1', 15, 'Test-login-01!', true],
+            ['view02', '表示確認2', '表示 確認2', 'ヒョウジカクニン2', 16, 'Test-login-01!', true],
+            ['view03', '表示確認3', '表示 確認3', 'ヒョウジカクニン3', 17, 'Test-login-01!', true],
+            ['view04', '表示確認4', '表示 確認4', 'ヒョウジカクニン4', 18, 'Test-login-01!', true],
+        ];
+
+        $employeeIds = [];
+        foreach ($employees as [$employeeId, $username, $name, $kana, $emailNumber, $password, $initialSetup]) {
+            $employeeIds[$employeeId] = DB::table('users')->insertGetId([
+                'employee_id' => $employeeId,
+                'username' => $username,
+                'full_name' => $name,
+                'full_name_kana' => $kana,
+                'phone_number' => $initialSetup ? '000-0000-0000' : null,
+                'email' => sprintf('test%02d@maruchan.dev', $emailNumber),
+                'password' => Hash::make($password),
+                'role' => 'employee',
+                'is_initial_setup_completed' => $initialSetup,
+                'failed_login_attempts' => 0,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+
+        $images = [];
+        foreach ([
+            'store_image' => [65, 140, 210],
+            'food_image_1' => [225, 165, 60],
+            'food_image_2' => [105, 165, 95],
+            'food_image_3' => [175, 105, 130],
+        ] as $column => $color) {
+            $images[$column] = $directory.'/'.$column.'.png';
+            $this->putImage('public', $images[$column], $color);
+        }
+
+        $restaurants = [
+            ['からから', '木曜日', 1000, '11-23', [1, 2, 8]],
+            ['がっちゃん', '水曜日', 1500, '01-02', [2, 7]],
+            ['ちゃんちゃんこ', '月曜日', 2000, '05-09', [12, 6, 8, 5, 1]],
+            ['ぱんや', '日曜日', 500, '04-02', [12]],
+            ['１３', '火曜日', 500, '07-11', [11]],
+            ['かりーや', '金曜日', 2000, '03-13', [5]],
+            ['さらすぱ', '月曜日', 1400, '09-20', [9]],
+            ['ぴっざ', '水曜日', 2500, '09-15', [9]],
+            ['担々麺始めました', '土曜日', 1000, '12-31', [10]],
+            ['きっとかっと', '土曜日', 1000, '03-08', [12]],
+        ];
+
+        foreach ($restaurants as $index => [$name, $closed, $max, $monthDay, $genreNumbers]) {
+            $date = '2026-'.$monthDay.' 00:00:00';
+            $row = [
+                'name' => $name,
+                'address' => '福岡県福岡市東区松香台２丁目３−１',
+                'closed_days' => $closed,
+                'price_min' => 1,
+                'price_max' => $max,
+                'is_healthy_lunch_eligible' => false,
+                'phone_number' => sprintf('000-0000-%04d', $index),
+                'created_by' => $employeeIds[$index % 2 === 0 ? 'shain2' : 'shain3'],
+                'created_at' => $date,
+                'updated_at' => $date,
+                ...$images,
+            ];
+
+            foreach ($genreNumbers as $slot => $number) {
+                $row['genre_id_'.($slot + 1)] = $genres[$number];
+            }
+
+            DB::table('restaurants')->insert($row);
         }
     }
 
