@@ -76,8 +76,16 @@ class SampleDataCommandTest extends TestCase
 
         $this->assertDatabaseCount('users', 14);
         $this->assertDatabaseCount('restaurants', 10);
+        $this->assertDatabaseCount('reviews', 0);
         $this->assertDatabaseCount('genres', 12);
         $this->assertDatabaseCount('receipts', 0);
+        $this->assertSame([
+            'からから', 'がっちゃん', 'ちゃんちゃんこ', 'ぱんや', '１３',
+            'かりーや', 'さらすぱ', 'ぴっざ', '担々麺始めました', 'きっとかっと',
+        ], DB::table('restaurants')->orderBy('id')->pluck('name')->all());
+        $this->assertSame(0, DB::table('restaurants')->whereNotNull('phone_number')->count());
+        $this->assertSame(0, DB::table('restaurants')->whereNotNull('deleted_at')->count());
+        $this->assertSame(0, DB::table('restaurants')->where('is_healthy_lunch_eligible', true)->count());
         $this->assertDatabaseHas('users', ['employee_id' => 'admin', 'username' => 'かんり', 'phone_number' => null]);
         $this->assertEquals(['shain1', 'shain5'], User::where('is_initial_setup_completed', false)
             ->orderBy('employee_id')->pluck('employee_id')->all());
@@ -92,13 +100,19 @@ class SampleDataCommandTest extends TestCase
         $this->assertSame(2000, $restaurant->price_max);
         $this->assertSame(0, (int) $restaurant->is_healthy_lunch_eligible);
         $genres = DB::table('genres')->pluck('name', 'id');
-        $this->assertSame(
-            ['その他', 'ラーメン', '定食・丼もの', 'カレー', '肉料理'],
-            array_map(fn (int $slot): string => $genres[$restaurant->{'genre_id_'.$slot}], range(1, 5)),
-        );
-        Storage::disk('public')->assertExists([
-            $restaurant->store_image, $restaurant->food_image_1, $restaurant->food_image_2, $restaurant->food_image_3,
+        $this->assertSame('その他', $genres[$restaurant->genre_id_1]);
+        $this->assertNull($restaurant->genre_id_2);
+        $this->assertDatabaseHas('restaurants', [
+            'name' => 'からから',
+            'genre_id_1' => $genres->search('肉料理', true),
+            'genre_id_2' => $genres->search('揚げ物', true),
+            'genre_id_3' => $genres->search('定食・丼もの', true),
         ]);
+        $images = [$restaurant->store_image, $restaurant->food_image_1, $restaurant->food_image_2, $restaurant->food_image_3];
+        foreach ($images as $image) {
+            $this->assertStringEndsWith('.jpg', $image);
+            $this->assertSame('image/jpeg', getimagesizefromstring(Storage::disk('public')->get($image))['mime']);
+        }
         $this->assertNull($restaurant->food_image_4);
         $this->assertNull($restaurant->food_image_5);
 
@@ -108,6 +122,17 @@ class SampleDataCommandTest extends TestCase
         $this->assertSame('変更した管理者', $admin->fresh()->full_name);
         $this->assertTrue(Hash::check('changed-password', $admin->fresh()->password));
         $this->assertCount(1, Storage::disk('public')->directories('sample-data'));
+    }
+
+    public function test_system_test_start_has_accounts_and_genres_but_no_registered_restaurants(): void
+    {
+        $this->artisan('sample:setup', ['--pattern' => 'system-test-start'])->assertSuccessful();
+
+        $this->assertDatabaseCount('users', 14);
+        $this->assertDatabaseHas('users', ['employee_id' => 'shain1', 'is_initial_setup_completed' => false]);
+        $this->assertDatabaseCount('genres', 12);
+        $this->assertDatabaseCount('restaurants', 0);
+        $this->assertCount(0, Storage::disk('public')->allFiles('sample-data'));
     }
 
     public function test_demo_has_statuses_relations_and_real_placeholder_images(): void

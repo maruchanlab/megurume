@@ -6,6 +6,7 @@ use Database\Seeders\AdminSeeder;
 use Database\Seeders\GenreSeeder;
 use Database\Seeders\SystemTestSeeder;
 use Faker\Factory;
+use Illuminate\Http\File;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
@@ -66,15 +67,16 @@ class SampleData
         $oldDirectories = Storage::disk('public')->directories('sample-data');
         $privateDirectories = Storage::disk('local')->directories('sample-data');
         $directory = 'sample-data/'.Str::uuid();
+        $systemTest = in_array($pattern, ['system-test', 'system-test-start'], true);
 
         try {
-            DB::transaction(function () use ($pattern, $users, $restaurants, $seed, $reset, $directory) {
+            DB::transaction(function () use ($pattern, $users, $restaurants, $seed, $reset, $directory, $systemTest) {
                 if (! $reset && $this->hasData()) {
                     throw new RuntimeException('既存データがあります。作り直す場合は --reset を付けてください。');
                 }
 
-                if ($reset || $pattern === 'system-test') {
-                    $profile = $pattern === 'system-test' ? [
+                if ($reset || $systemTest) {
+                    $profile = $systemTest ? [
                         'username' => 'かんり',
                         'full_name' => '管理者',
                         'full_name_kana' => 'カンリシャ',
@@ -87,8 +89,11 @@ class SampleData
                     $this->deleteRows();
                 }
 
-                if ($pattern === 'system-test') {
-                    $this->seedSystemTest($directory);
+                if ($systemTest) {
+                    $employeeIds = $this->seedSystemTestUsers();
+                    if ($pattern === 'system-test') {
+                        $this->seedSystemTestRestaurants($directory, $employeeIds);
+                    }
 
                     return;
                 }
@@ -136,10 +141,10 @@ class SampleData
         }
     }
 
-    private function seedSystemTest(string $directory): void
+    /** @return array<string, int> */
+    private function seedSystemTestUsers(): array
     {
         app(GenreSeeder::class)->run();
-        $genres = DB::table('genres')->pluck('id', 'display_order');
         $now = now();
         $employees = [
             ['shain1', 'たなか', '田中和明', 'タナカカズアキ', 2, '1234', false],
@@ -175,21 +180,32 @@ class SampleData
             ]);
         }
 
+        return $employeeIds;
+    }
+
+    /** @param array<string, int> $employeeIds */
+    private function seedSystemTestRestaurants(string $directory, array $employeeIds): void
+    {
+        $genres = DB::table('genres')->pluck('id', 'display_order');
         $images = [];
         foreach ([
-            'store_image' => [65, 140, 210],
-            'food_image_1' => [225, 165, 60],
-            'food_image_2' => [105, 165, 95],
-            'food_image_3' => [175, 105, 130],
-        ] as $column => $color) {
-            $images[$column] = $directory.'/'.$column.'.png';
-            $this->putImage('public', $images[$column], $color);
+            'store_image' => 'storefront.jpg',
+            'food_image_1' => 'karaage-set.jpg',
+            'food_image_2' => 'udon.jpg',
+            'food_image_3' => 'curry.jpg',
+        ] as $column => $filename) {
+            $source = new File(database_path('seeders/assets/system-test/'.$filename));
+            $path = Storage::disk('public')->putFileAs($directory, $source, $filename);
+            if ($path === false) {
+                throw new RuntimeException('システムテスト用の写真を保存できませんでした。'.$filename);
+            }
+            $images[$column] = $path;
         }
 
         $restaurants = [
             ['からから', '木曜日', 1000, '11-23', [1, 2, 8]],
             ['がっちゃん', '水曜日', 1500, '01-02', [2, 7]],
-            ['ちゃんちゃんこ', '月曜日', 2000, '05-09', [12, 6, 8, 5, 1]],
+            ['ちゃんちゃんこ', '月曜日', 2000, '05-09', [12]],
             ['ぱんや', '日曜日', 500, '04-02', [12]],
             ['１３', '火曜日', 500, '07-11', [11]],
             ['かりーや', '金曜日', 2000, '03-13', [5]],
@@ -208,7 +224,7 @@ class SampleData
                 'price_min' => 1,
                 'price_max' => $max,
                 'is_healthy_lunch_eligible' => false,
-                'phone_number' => sprintf('000-0000-%04d', $index),
+                'phone_number' => null,
                 'created_by' => $employeeIds[$index % 2 === 0 ? 'shain2' : 'shain3'],
                 'created_at' => $date,
                 'updated_at' => $date,
@@ -226,6 +242,8 @@ class SampleData
     private function generate(string $pattern, int $userCount, int $restaurantCount, int $seed, string $directory): void
     {
         $faker = Factory::create('ja_JP');
+        // 破棄されたFakerが乱数を再初期化するため、不要なインスタンスはseed設定前に回収する。
+        gc_collect_cycles();
         $faker->seed($seed);
         $now = now()->startOfSecond();
         $password = Hash::make('1234');

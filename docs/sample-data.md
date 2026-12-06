@@ -22,6 +22,7 @@ cd /workspace/backend
 
 ```bash
 php artisan sample:setup --pattern=system-test
+php artisan sample:setup --pattern=system-test-start
 php artisan sample:setup --pattern=basic
 php artisan sample:setup --pattern=demo
 php artisan sample:setup --pattern=many
@@ -30,8 +31,9 @@ php artisan sample:setup --pattern=deleted
 
 | パターン | ユーザー総数 | 店舗総数 | 用途 |
 | --- | --- | --- | --- |
-| system-test（省略時） | 14名 | 10件 | システムテスト仕様書の社員・店舗・ジャンル。口コミ・領収書等は操作で登録 |
-| basic | 3名 | 1件 | 従来のシステムテスト手順を最初から試す。口コミ・領収書等は未登録 |
+| system-test（省略時） | 14名 | 10件 | 登録済みの店舗を使って検索・一覧・詳細を確認。店舗写真付き |
+| system-test-start | 14名 | 0件 | 店舗の新規登録から実施。アカウントとジャンルはsystem-testと共通 |
+| basic | 3名 | 1件 | 旧アカウントを使った最小構成。口コミ・領収書等は未登録 |
 | demo | 16名 | 8件 | 画面や状態の確認。領収書24件、口コミ、お気に入り、おすすめを登録 |
 | many | 50名 | 100件 | 一覧・検索・並び替え・ページ分割の確認。領収書300件 |
 | deleted | 16名 | 8件 | demoに加え、ユーザー・店舗・口コミをそれぞれ1件ずつ論理削除した状態 |
@@ -47,7 +49,7 @@ php artisan sample:setup --pattern=many --reset
 
 ## システムテストの固定データ
 
-`php artisan sample:setup` で、管理者1人・社員13人・店舗10件・ジャンル12件を準備します。
+`php artisan sample:setup` で、管理者1人・社員13人・店舗10件・ジャンル12件を準備します。仕様書v3.0の「テスト仕様書・結果」第3章の店舗登録操作から実施するときは、`php artisan sample:setup --pattern=system-test-start` を使い、画面から10件を登録します。
 
 | 確認する操作 | 社員ID | アプリの初期パスワード | 登録メール（`@maruchan.dev`） |
 | --- | --- | --- | --- |
@@ -61,7 +63,10 @@ php artisan sample:setup --pattern=many --reset
 | 一覧表示 | `view01`〜`view04` | `Test-login-01!` | `test15`〜`test18` |
 
 - 初回登録用の2人は電話番号が空欄です。ログイン失敗回数は新規のアカウントで0回から始めます。
-- 店舗の月日は2026年として登録日と更新日に使い、登録者には初回登録済みの `shain2`・`shain3` を交互に割り当てます。写真は店舗1枚・料理3枚の表示確認用PNGです。
+- `system-test` の店舗は、第3章の登録内容と第6章の詳細の予想結果に合わせています。電話番号は全件空欄で、健康ランチ手当は全件対象外から始めます。削除テストは登録済みの「がっちゃん」を操作するため、10件とも最初は未削除です。店舗ダミーデータ表にある一部の削除日時と健康ランチ手当フラグは、登録直後に使うデータでは空欄・対象外とします。
+- 登録日・更新日は店舗ダミーデータ表の月日を使います。登録者には初回登録済みの `shain2`・`shain3` を交互に割り当てます。
+- 写真はテスト用に生成した共通のJPEGです。手動登録では、[画像フォルダ](../backend/database/seeders/assets/system-test)から、店舗写真に `storefront.jpg`、料理写真に `karaage-set.jpg`・`udon.jpg`・`curry.jpg` を選びます。登録済みパターンでは同じ画像を割り当てます。
+- 店舗一覧が1ページ30件の環境でページ送りを確認するときは、店舗100件の `many` を使います。
 - 固定データでは口コミ・領収書は空です。登録からの流れを確認する場合は画面で作成し、承認・却下済みの領収書をすぐ見たい場合は `demo` を使います。
 - 既に作成済みの `admin` は、パスワードとプロフィールを引き継ぎます。
 - テスト用メールを開くときは、アプリとは別に管理しているメール受信用のパスワードを使います。

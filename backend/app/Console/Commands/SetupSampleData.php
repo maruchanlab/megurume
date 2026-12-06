@@ -9,7 +9,7 @@ use RuntimeException;
 class SetupSampleData extends Command
 {
     protected $signature = 'sample:setup
-        {--pattern=system-test : system-test / basic / demo / many / deleted}
+        {--pattern=system-test : system-test / system-test-start / basic / demo / many / deleted}
         {--users= : ユーザー総数（3〜500、固定パターンでは指定不可）}
         {--restaurants= : 店舗総数（1〜1000、固定パターンでは指定不可）}
         {--seed= : 名前・住所・価格の生成に使う整数（省略時2026）}
@@ -23,10 +23,11 @@ class SetupSampleData extends Command
         try {
             $samples->ensureDevelopmentEnvironment();
             $pattern = $this->option('pattern');
-            if (! in_array($pattern, ['system-test', 'basic', 'demo', 'many', 'deleted'], true)) {
-                throw new RuntimeException('--pattern は system-test / basic / demo / many / deleted から選んでください。');
+            $systemTest = in_array($pattern, ['system-test', 'system-test-start'], true);
+            if (! $systemTest && ! in_array($pattern, ['basic', 'demo', 'many', 'deleted'], true)) {
+                throw new RuntimeException('--pattern は system-test / system-test-start / basic / demo / many / deleted から選んでください。');
             }
-            if (in_array($pattern, ['basic', 'system-test'], true)
+            if (($systemTest || $pattern === 'basic')
                 && ($this->option('users') !== null || $this->option('restaurants') !== null || $this->option('seed') !== null)) {
                 throw new RuntimeException($pattern.'は固定データです。件数やseedを指定する場合は --pattern=demo などを指定してください。');
             }
@@ -54,7 +55,7 @@ class SetupSampleData extends Command
             $samples->setup($pattern, $users, $restaurants, $seed, $reset);
             $this->info('サンプルの準備ができました：'.$pattern);
             $this->table(['テーブル', '件数（論理削除分を含む）'], $samples->counts());
-            if ($pattern === 'system-test') {
+            if ($systemTest) {
                 $this->line('システムテスト用アカウント：admin、shain1〜shain5、lock01、pw01、reset01、delete01、view01〜view04。');
             } else {
                 $this->line('基本アカウント：admin / megurume-admin-!、syain1 / 1234、shokai / 4321');
