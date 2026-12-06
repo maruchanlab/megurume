@@ -26,6 +26,7 @@ class RestaurantIndexTest extends TestCase
 
     public function test_guest_is_redirected_to_login(): void
     {
+        $this->get(route('home'))->assertRedirect(route('login'));
         $this->get(route('restaurants.index'))->assertRedirect(route('login'));
     }
 
@@ -34,6 +35,23 @@ class RestaurantIndexTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin', 'is_initial_setup_completed' => true]);
 
         $this->actingAs($admin)->get(route('restaurants.index'))->assertRedirect(route('home'));
+    }
+
+    public function test_admin_can_search_from_home_and_sees_admin_navigation(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        Restaurant::factory()->create(['name' => '港町の食堂']);
+        Restaurant::factory()->create(['name' => '山の食堂']);
+
+        $this->actingAs($admin)->get(route('home', ['keyword' => '港町', 'favorite' => 1]))
+            ->assertOk()
+            ->assertSee('管理者ホーム')
+            ->assertSee('action="'.route('home').'"', false)
+            ->assertSee(route('admin.receipts.index'))
+            ->assertSee('港町の食堂')
+            ->assertDontSee('山の食堂')
+            ->assertDontSee('お気に入りのみ')
+            ->assertDontSee('管理者ホーム：ログイン成功');
     }
 
     public function test_employee_before_initial_setup_is_redirected_to_setup(): void
@@ -62,9 +80,9 @@ class RestaurantIndexTest extends TestCase
             'password' => 'password',
         ])->assertRedirect(route('home'));
 
-        $this->get(route('home'))->assertRedirect(route('restaurants.index'));
-        $this->get(route('restaurants.index'))
+        $this->get(route('home'))
             ->assertOk()
+            ->assertSee('action="'.route('home').'"', false)
             ->assertSee('href="'.route('restaurants.create').'"', false);
         $this->get(route('restaurants.create'))->assertOk();
 
@@ -74,12 +92,12 @@ class RestaurantIndexTest extends TestCase
             'genre_id_1' => $genre->id,
         ])->assertRedirect(route('home'));
 
-        $this->followingRedirects()->get(route('home'))
+        $this->get(route('home'))
             ->assertOk()
             ->assertSee('店舗情報を登録しました。')
             ->assertSee('港町の食堂');
 
-        $this->get(route('restaurants.index', ['keyword' => '港町']))
+        $this->get(route('home', ['keyword' => '港町']))
             ->assertOk()
             ->assertSee('港町の食堂');
     }

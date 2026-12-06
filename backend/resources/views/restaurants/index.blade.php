@@ -1,8 +1,10 @@
-<x-layouts.app title="ホーム">
+<x-layouts.app :title="$isEmployee ? 'ホーム' : '管理者ホーム'">
     <main class="mx-auto max-w-7xl space-y-8 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-300 pb-4">
-            <h1 class="text-2xl font-semibold">ホーム</h1>
-            <x-ui.button :href="route('restaurants.create')">店舗登録</x-ui.button>
+            <h1 class="text-2xl font-semibold">{{ $isEmployee ? 'ホーム' : '管理者ホーム' }}</h1>
+            @if ($isEmployee)
+                <x-ui.button :href="route('restaurants.create')">店舗登録</x-ui.button>
+            @endif
         </div>
 
         @if (session('success'))
@@ -24,7 +26,7 @@
         <section aria-labelledby="restaurants-heading" class="space-y-4">
             <h2 id="restaurants-heading" class="text-lg font-semibold">店舗一覧</h2>
             <x-ui.panel>
-                <form id="restaurant-filters" method="GET" action="{{ route('restaurants.index') }}" class="space-y-4">
+                <form id="restaurant-filters" method="GET" action="{{ $listUrl }}" class="space-y-4">
                     <div class="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
                         <x-ui.input label="店舗名" id="restaurant-keyword" name="keyword" type="search"
                             :value="old('keyword', $filters['keyword'] ?? '')" maxlength="150" />
@@ -73,15 +75,17 @@
                                     value="1" @checked(old('healthy_lunch', $filters['healthy_lunch'] ?? false))>
                                 健康ランチ手当対象のみ
                             </label>
-                            <label class="flex min-h-9 items-center gap-2">
-                                <input class="size-4 accent-stone-800" type="checkbox" name="favorite"
-                                    value="1" @checked(old('favorite', $filters['favorite'] ?? false))>
-                                お気に入りのみ
-                            </label>
+                            @if ($isEmployee)
+                                <label class="flex min-h-9 items-center gap-2">
+                                    <input class="size-4 accent-stone-800" type="checkbox" name="favorite"
+                                        value="1" @checked(old('favorite', $filters['favorite'] ?? false))>
+                                    お気に入りのみ
+                                </label>
+                            @endif
                         </div>
                     </details>
 
-                    <x-ui.button variant="secondary" :href="route('restaurants.index')">検索・絞り込み解除</x-ui.button>
+                    <x-ui.button variant="secondary" :href="$listUrl">検索・絞り込み解除</x-ui.button>
                     <div id="restaurant-search-error" role="alert" class="text-sm text-red-800" @if (! $errors->any()) hidden @endif>
                         {{ implode(' ', $errors->all()) }}
                     </div>
