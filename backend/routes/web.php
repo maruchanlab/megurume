@@ -52,6 +52,16 @@ Route::middleware('auth')->group(function () {
     Route::put('/initial-setup', [InitialSetupController::class, 'update'])
         ->name('initial-setup.update');
 
+    // 店舗情報編集画面
+    Route::get('/restaurants/{restaurant}/edit', [RestaurantController::class, 'edit'])
+        ->name('restaurants.edit');
+    // 店舗情報更新
+    Route::put('/restaurants/{restaurant}', [RestaurantController::class, 'update'])
+        ->name('restaurants.update');
+    // 店舗情報削除
+    Route::delete('/restaurants/{restaurant}', [RestaurantController::class, 'destroy'])
+        ->name('restaurants.destroy');
+
     Route::middleware(EnsureEmployee::class)->group(function () {
             // 店舗登録画面
         Route::get('/restaurants/create', [RestaurantController::class, 'create'])
@@ -61,4 +71,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     });
+
+
 });

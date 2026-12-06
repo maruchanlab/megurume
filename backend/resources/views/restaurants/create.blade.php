@@ -1,6 +1,6 @@
-
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
     <meta charset="UTF-8">
     <title>店舗情報登録</title>
@@ -107,6 +107,7 @@
             font-weight: bold;
             cursor: pointer;
         }
+
         .genre-select-button {
             padding: 8px 16px;
             border: 1px solid #888;
@@ -146,6 +147,7 @@
         .selected-genres {
             margin-top: 10px;
         }
+
         /* 店休日ボタン */
         .closed-days-list {
             display: flex;
@@ -168,303 +170,419 @@
             border-color: #4285c5;
             color: #17558c;
         }
+
+        /* 画面全体 */
+        body {
+            margin: 0;
+            padding: 30px 16px;
+            background: #f5f6f8;
+            font-family: sans-serif;
+        }
+
+        .page-container {
+            max-width: 650px;
+            margin: 0 auto;
+            padding: 30px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+            box-sizing: border-box;
+        }
+
+        h1 {
+            text-align: center;
+            margin-top: 0;
+            margin-bottom: 30px;
+        }
+
+        /* 各入力項目 */
+        #createForm>div:not(.modal) {
+            margin-bottom: 22px;
+        }
+
+        #createForm>div:not(.modal)>label:first-child {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        /* テキスト・数値入力欄 */
+        #createForm input[type="text"],
+        #createForm input[type="tel"],
+        #createForm input[type="number"] {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 15px;
+            box-sizing: border-box;
+        }
+
+        #createForm>div:not(.modal)>input[type="text"],
+        #createForm>div:not(.modal)>input[type="tel"] {
+            display: block;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        /* 価格帯 */
+        .price-range {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .price-range input[type="number"] {
+            width: 130px;
+        }
+
+        /* 登録・キャンセルボタン */
+        .form-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 35px;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+        }
+
+        .form-actions a {
+            color: #666;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .form-actions a:hover {
+            text-decoration: underline;
+        }
+
+        .form-actions button {
+            padding: 10px 24px;
+            border: 1px solid #888;
+            border-radius: 5px;
+            background: white;
+            color: #333;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .form-actions button:hover {
+            background: #eee;
+        }
+
+        /* エラー表示 */
+        #createForm p:not(#genreError) {
+            color: red;
+            margin-top: 5px;
+            font-size: 14px;
+        }
+
+        /* 必須マーク */
+        .required-mark {
+            color: red;
+            font-size: 14px;
+            font-weight: bold;
+            vertical-align: super;
+            margin-left: 3px;
+        }
+
+        /* スマートフォン */
+        @media (max-width: 600px) {
+            .page-container {
+                padding: 20px 15px;
+            }
+
+            .price-range {
+                flex-wrap: wrap;
+            }
+
+            .form-actions {
+                gap: 15px;
+            }
+        }
     </style>
 </head>
 
 <body>
-    <h1>店舗情報登録</h1>
+    <main class="page-container">
+        <h1>店舗情報登録</h1>
 
-    <form
-        method="POST"
-        action="{{ route('restaurants.store') }}"
-        enctype="multipart/form-data"
-    >
-        @csrf
+        <form
+            id="createForm"
+            method="POST"
+            action="{{ route('restaurants.store') }}"
+            enctype="multipart/form-data">
+            @csrf
 
-        <!-- 店舗名 -->
-        <div>
-            <label for="name">店舗名 <span>必須</span></label>
-            <input
-                type="text"
-                id="name"
-                name="name"
-                value="{{ old('name') }}"
-                maxlength="150"
-                required
-            >
-            @error('name')
+            <!-- 店舗名 -->
+            <div>
+                <label for="name">
+                    店舗名<span class="required-mark">*</span>
+                </label>
+                <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    value="{{ old('name') }}"
+                    maxlength="150"
+                    required>
+                @error('name')
                 <p>{{ $message }}</p>
-            @enderror
-        </div>
+                @enderror
+            </div>
 
-        <!-- 住所 -->
-        <div>
-            <label for="address">住所 <span>必須</span></label>
-            <input
-                type="text"
-                id="address"
-                name="address"
-                value="{{ old('address') }}"
-                maxlength="255"
-                required
-            >
-            @error('address')
+            <!-- 住所 -->
+            <div>
+                <label for="address">
+                    住所<span class="required-mark">*</span>
+                </label>
+                <input
+                    type="text"
+                    id="address"
+                    name="address"
+                    value="{{ old('address') }}"
+                    maxlength="255"
+                    required>
+                @error('address')
                 <p>{{ $message }}</p>
-            @enderror
-        </div>
+                @enderror
+            </div>
 
-        <!-- 電話番号 -->
-        <div>
-            <label for="phone_number">電話番号</label>
-            <input
-                type="tel"
-                id="phone_number"
-                name="phone_number"
-                value="{{ old('phone_number') }}"
-                maxlength="20"
-            >
-            @error('phone_number')
+            <!-- 電話番号 -->
+            <div>
+                <label for="phone_number">電話番号</label>
+                <input
+                    type="tel"
+                    id="phone_number"
+                    name="phone_number"
+                    value="{{ old('phone_number') }}"
+                    maxlength="20">
+                @error('phone_number')
                 <p>{{ $message }}</p>
-            @enderror
-        </div>
+                @enderror
+            </div>
 
-        <!-- 店休日 -->
-        <div>
-            <label>店休日</label>
+            <!-- 店休日 -->
+            <div>
+                <label>店休日</label>
 
-            <div class="closed-days-list">
-                @foreach (['月', '火', '水', '木', '金', '土', '日'] as $day)
+                <div class="closed-days-list">
+                    @foreach (['月', '火', '水', '木', '金', '土', '日'] as $day)
                     <button
                         type="button"
                         class="closed-day-button"
                         data-day="{{ $day }}"
-                        onclick="toggleClosedDay(this)"
-                    >
+                        onclick="toggleClosedDay(this)">
                         {{ $day }}
                     </button>
-                @endforeach
-            </div>
+                    @endforeach
+                </div>
 
-            <!-- Laravelに送信する値 -->
-            <input
-                type="hidden"
-                id="closed_days"
-                name="closed_days"
-                value="{{ old('closed_days') }}"
-            >
-
-            @error('closed_days')
-                <p>{{ $message }}</p>
-            @enderror
-        </div>
-
-        <!-- 価格帯 -->
-        <div>
-            <label>価格帯</label>
-
-            <div>
-                <label for="price_min">￥</label>
+                <!-- Laravelに送信する値 -->
                 <input
-                    type="number"
-                    id="price_min"
-                    name="price_min"
-                    value="{{ old('price_min', 0) }}"
-                    min="0"
-                >
+                    type="hidden"
+                    id="closed_days"
+                    name="closed_days"
+                    value="{{ old('closed_days') }}">
 
-                <span>～</span>
-
-                <label for="price_max"></label>
-                <input
-                    type="number"
-                    id="price_max"
-                    name="price_max"
-                    value="{{ old('price_max' , 100) }}"
-                    min="100"
-                >
+                @error('closed_days')
+                <p>{{ $message }}</p>
+                @enderror
             </div>
 
-            @error('price_min')
-                <p>{{ $message }}</p>
-            @enderror
-
-            @error('price_max')
-                <p>{{ $message }}</p>
-            @enderror
-        </div>
-
-        <!-- ジャンル -->
-        <div>
-            <label>ジャンル <span>必須</span></label>
-
-            <!-- ジャンル選択ボタン -->
+            <!-- 価格帯 -->
             <div>
-                <button
-                    type="button"
-                    class="genre-select-button"
-                    onclick="toggleGenreList()"
-                >
-                    ジャンルを選択
-                </button>
+                <label>価格帯</label>
+
+                <div class="price-range">
+                    <label for="price_min">￥</label>
+                    <input
+                        type="number"
+                        id="price_min"
+                        name="price_min"
+                        value="{{ old('price_min', 0) }}"
+                        min="0">
+
+                    <span>～</span>
+
+                    <label for="price_max">￥</label>
+                    <input
+                        type="number"
+                        id="price_max"
+                        name="price_max"
+                        value="{{ old('price_max' , 100) }}"
+                        min="100">
+                </div>
+
+                @error('price_min')
+                <p>{{ $message }}</p>
+                @enderror
+
+                @error('price_max')
+                <p>{{ $message }}</p>
+                @enderror
             </div>
-            <!-- ジャンル一覧 -->
-            <div id="genreList" class="genre-list">
-                @foreach ($genres as $genre)
+
+            <!-- ジャンル -->
+            <div>
+                <label>
+                    ジャンル<span class="required-mark">*</span>
+                </label>
+
+                <!-- ジャンル選択ボタン -->
+                <div>
+                    <button
+                        type="button"
+                        class="genre-select-button"
+                        onclick="toggleGenreList()">
+                        ジャンルを選択
+                    </button>
+                </div>
+                <!-- ジャンル一覧 -->
+                <div id="genreList" class="genre-list">
+                    @foreach ($genres as $genre)
                     <button
                         type="button"
                         class="genre-option"
                         data-id="{{ $genre->id }}"
                         data-name="{{ $genre->name }}"
-                        onclick="toggleGenre(this)"
-                    >
+                        onclick="toggleGenre(this)">
                         {{ $genre->name }}
                     </button>
-                @endforeach
-            </div>
+                    @endforeach
+                </div>
 
-            <!-- Laravelに送信する値 -->
-            @for ($i = 1; $i <= 5; $i++)
-                <input
+                <!-- Laravelに送信する値 -->
+                @for ($i = 1; $i <= 5; $i++)
+                    <input
                     type="hidden"
                     id="genre_id_{{ $i }}"
                     name="genre_id_{{ $i }}"
-                    value="{{ old('genre_id_' . $i) }}"
-                >
+                    value="{{ old('genre_id_' . $i) }}">
 
-                @error('genre_id_' . $i)
+                    @error('genre_id_' . $i)
                     <p>{{ $message }}</p>
-                @enderror
-            @endfor
+                    @enderror
+                    @endfor
 
-            <p id="genreError" style="color: red;"></p>
-        </div>
+                    <p id="genreError" style="color: red;"></p>
+            </div>
 
-        <!-- 店舗写真 -->
-        <div>
-            <label>店舗写真</label>
+            <!-- 店舗写真 -->
+            <div>
+                <label>店舗写真</label>
 
-            <div id="storeFileList"></div>
-
-            <button
-                type="button"
-                onclick="openPhotoDialog('store')"
-            >
-                ファイルを選択
-            </button>
-
-            <!-- 実際に送信する入力欄 -->
-            <input
-                type="file"
-                id="store_image"
-                name="store_image"
-                accept="image/*"
-                hidden
-            >
-
-            <!-- 写真選択用 -->
-            <input
-                type="file"
-                id="store_picker"
-                accept="image/*"
-                hidden
-            >
-
-            @error('store_image')
-                <p>{{ $message }}</p>
-            @enderror
-        </div>
-
-        <!-- 料理写真 -->
-        <div>
-            <label>料理写真（最大5枚）</label>
-
-            <div id="foodFileList"></div>
-
-            <button
-                type="button"
-                onclick="openPhotoDialog('food')"
-            >
-                ファイルを選択
-            </button>
-
-            <!-- 実際に送信する入力欄 -->
-            <input
-                type="file"
-                id="food_images"
-                name="food_images[]"
-                accept="image/*"
-                multiple
-                hidden
-            >
-
-            <!-- 写真選択用 -->
-            <input
-                type="file"
-                id="food_picker"
-                accept="image/*"
-                hidden
-            >
-
-            @error('food_images')
-                <p>{{ $message }}</p>
-            @enderror
-
-            @error('food_images.*')
-                <p>{{ $message }}</p>
-            @enderror
-        </div>
-
-        <!-- 登録・キャンセルボタン -->
-        <div>
-            <button type="submit">登録</button>
-
-            <a href="{{ route('home') }}">キャンセル</a>
-        </div>
-
-        <!-- 写真確認ポップアップ -->
-        <div id="photoModal" class="modal" hidden>
-            <div class="modal-content">
+                <div id="storeFileList"></div>
 
                 <button
                     type="button"
-                    class="close-button"
-                    onclick="closePhotoDialog()"
-                >
-                    ×
+                    onclick="openPhotoDialog('store')">
+                    ファイルを選択
                 </button>
 
-                <h3 id="modalTitle">写真</h3>
+                <!-- 実際に送信する入力欄 -->
+                <input
+                    type="file"
+                    id="store_image"
+                    name="store_image"
+                    accept="image/*"
+                    hidden>
 
-                <!-- 写真プレビュー -->
-                <div class="preview-area">
-                    <img
-                        id="previewImage"
-                        src=""
-                        alt="選択した写真"
-                    >
-                </div>
+                <!-- 写真選択用 -->
+                <input
+                    type="file"
+                    id="store_picker"
+                    accept="image/*"
+                    hidden>
 
-                <div class="modal-buttons">
-                    <button
-                        type="button"
-                        onclick="reselectPhoto()"
-                    >
-                        再選択
-                    </button>
-
-                    <button
-                        type="button"
-                        onclick="confirmPhoto()"
-                    >
-                        登録
-                    </button>
-                </div>
-
+                @error('store_image')
+                <p>{{ $message }}</p>
+                @enderror
             </div>
-        </div>
 
-    </form>
+            <!-- 料理写真 -->
+            <div>
+                <label>料理写真（最大5枚）</label>
 
+                <div id="foodFileList"></div>
+
+                <button
+                    type="button"
+                    onclick="openPhotoDialog('food')">
+                    ファイルを選択
+                </button>
+
+                <!-- 実際に送信する入力欄 -->
+                <input
+                    type="file"
+                    id="food_images"
+                    name="food_images[]"
+                    accept="image/*"
+                    multiple
+                    hidden>
+
+                <!-- 写真選択用 -->
+                <input
+                    type="file"
+                    id="food_picker"
+                    accept="image/*"
+                    hidden>
+
+                @error('food_images')
+                <p>{{ $message }}</p>
+                @enderror
+
+                @error('food_images.*')
+                <p>{{ $message }}</p>
+                @enderror
+            </div>
+
+            <!-- 登録・キャンセルボタン -->
+            <div class="form-actions">
+                <a href="{{ route('home') }}">キャンセル</a>
+
+                <button type="submit">登録</button>
+            </div>
+
+            <!-- 写真確認ポップアップ -->
+            <div id="photoModal" class="modal" hidden>
+                <div class="modal-content">
+
+                    <button
+                        type="button"
+                        class="close-button"
+                        onclick="closePhotoDialog()">
+                        ×
+                    </button>
+
+                    <h3 id="modalTitle">写真</h3>
+
+                    <!-- 写真プレビュー -->
+                    <div class="preview-area">
+                        <img
+                            id="previewImage"
+                            src=""
+                            alt="選択した写真">
+                    </div>
+
+                    <div class="modal-buttons">
+                        <button
+                            type="button"
+                            onclick="reselectPhoto()">
+                            再選択
+                        </button>
+
+                        <button
+                            type="button"
+                            onclick="confirmPhoto()">
+                            登録
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+
+        </form>
+    </main>
     <script>
         const storeInput = document.getElementById('store_image');
         const foodInput = document.getElementById('food_images');
@@ -509,14 +627,14 @@
 
         // ファイルを選択する
         function reselectPhoto() {
-            const picker = currentType === 'store'
-                ? storePicker
-                : foodPicker;
+            const picker = currentType === 'store' ?
+                storePicker :
+                foodPicker;
 
             // 同じファイルを再選択できるようにする
             picker.value = '';
 
-            picker.onchange = function () {
+            picker.onchange = function() {
                 if (this.files.length === 0) {
                     return;
                 }
@@ -541,9 +659,9 @@
 
             const previewImage = document.getElementById('previewImage');
 
-            const file = currentType === 'store'
-                ? pendingStore
-                : pendingFood;
+            const file = currentType === 'store' ?
+                pendingStore :
+                pendingFood;
 
             if (!file) {
                 return;
@@ -829,4 +947,5 @@
     </script>
 
 </body>
+
 </html>
