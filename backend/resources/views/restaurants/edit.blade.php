@@ -282,7 +282,9 @@
             gap: 12px;
         }
 
-        .form-actions button {
+        /* 編集・削除ボタン */
+        .form-actions-right>button,
+        .form-actions-right form>button {
             padding: 10px 24px;
             border: 1px solid #888;
             border-radius: 5px;
@@ -292,7 +294,9 @@
             cursor: pointer;
         }
 
-        .form-actions button:hover {
+        /* 編集・削除ボタンのホバー */
+        .form-actions-right>button:hover,
+        .form-actions-right form>button:hover {
             background: #eee;
         }
 
@@ -378,7 +382,7 @@
 
 <body>
     <main class="page-container">
-        <h1>店舗情報編集</h1>
+        <h1>店舗情報編集削除</h1>
 
         @if ($errors->any())
         <div class="error">
@@ -579,8 +583,6 @@
                         対象外
                     </label>
                 </div>
-
-                <p>管理者は設定を変更できます。</p>
                 @else
                 <p>
                     {{ $restaurant->is_healthy_lunch_eligible
@@ -648,134 +650,139 @@
             </div>
 
             <!-- 料理写真 -->
-                <div>
-                    <label>料理写真（最大5枚）</label>
+            <div>
+                <label>料理写真（最大5枚）</label>
 
-                    <div class="existing-image-list">
-                        @for ($i = 1; $i <= 5; $i++)
-                            @php
-                            $column='food_image_' . $i;
-                            $image=$restaurant->$column;
-                            @endphp
+                <div class="existing-image-list">
+                    @for ($i = 1; $i <= 5; $i++)
+                        @php
+                        $column='food_image_' . $i;
+                        $image=$restaurant->$column;
+                        @endphp
 
-                            @if ($image)
-                            <div class="existing-image-item">
-                                <img
-                                    src="{{ asset('storage/' . $image) }}"
-                                    alt="料理写真{{ $i }}">
+                        @if ($image)
+                        <div class="existing-image-item">
+                            <img
+                                src="{{ asset('storage/' . $image) }}"
+                                alt="料理写真{{ $i }}">
 
-                                <button
-                                    type="button"
-                                    class="image-remove-button"
-                                    onclick="removeExistingImage(this)">
-                                    ×
-                                </button>
+                            <button
+                                type="button"
+                                class="image-remove-button"
+                                onclick="removeExistingImage(this)">
+                                ×
+                            </button>
 
-                                <input
-                                    type="checkbox"
-                                    class="existing-food-remove"
-                                    name="remove_food_images[]"
-                                    value="{{ $i }}"
-                                    hidden
-                                    {{ in_array(
+                            <input
+                                type="checkbox"
+                                class="existing-food-remove"
+                                name="remove_food_images[]"
+                                value="{{ $i }}"
+                                hidden
+                                {{ in_array(
                         (string) $i,
                         old('remove_food_images', [])
                     ) ? 'checked' : '' }}
-                                    onchange="updateFoodPhotoCount()">
-                            </div>
-                            @endif
-                            @endfor
-                    </div>
+                                onchange="updateFoodPhotoCount()">
+                        </div>
+                        @endif
+                        @endfor
+                </div>
 
-                    <div id="foodFileList"></div>
+                <div id="foodFileList"></div>
 
-                    <p>追加する料理写真を選択してください。</p>
+                <p>追加する料理写真を選択してください。</p>
+
+                <button
+                    type="button"
+                    onclick="openPhotoDialog('food')">
+                    ファイルを選択
+                </button>
+
+                <input
+                    type="file"
+                    id="food_images"
+                    name="food_images[]"
+                    accept="image/*"
+                    multiple
+                    hidden>
+
+                <input
+                    type="file"
+                    id="food_picker"
+                    accept="image/*"
+                    hidden>
+
+                @error('food_images')
+                <p class="error">{{ $message }}</p>
+                @enderror
+
+                @error('food_images.*')
+                <p class="error">{{ $message }}</p>
+                @enderror
+            </div>
+
+
+            <!-- 編集確認ポップアップ -->
+            <div id="editModal" class="modal" hidden>
+                <div class="modal-content">
 
                     <button
                         type="button"
-                        onclick="openPhotoDialog('food')">
-                        ファイルを選択
+                        class="close-button"
+                        onclick="closeEditModal()">
+                        ×
                     </button>
 
-                    <input
-                        type="file"
-                        id="food_images"
-                        name="food_images[]"
-                        accept="image/*"
-                        multiple
-                        hidden>
+                    <p>この店舗情報を編集します。</p>
 
-                    <input
-                        type="file"
-                        id="food_picker"
-                        accept="image/*"
-                        hidden>
+                    <div class="modal-buttons">
+                        <button type="button" onclick="closeEditModal()">
+                            キャンセル
+                        </button>
 
-                    @error('food_images')
-                    <p class="error">{{ $message }}</p>
-                    @enderror
-
-                    @error('food_images.*')
-                    <p class="error">{{ $message }}</p>
-                    @enderror
-                </div>
-
-
-                <!-- 編集確認ポップアップ -->
-                <div id="editModal" class="modal" hidden>
-                    <div class="modal-content">
-                        <p>この店舗情報を編集します。</p>
-
-                        <div class="modal-buttons">
-                            <button type="button" onclick="closeEditModal()">
-                                キャンセル
-                            </button>
-
-                            <button type="button" onclick="submitEditForm()">
-                                編集する
-                            </button>
-                        </div>
+                        <button type="button" onclick="submitEditForm()">
+                            編集する
+                        </button>
                     </div>
                 </div>
+            </div>
 
-                <!-- 写真確認ポップアップ -->
-                <div id="photoModal" class="modal" hidden>
-                    <div class="modal-content">
+            <!-- 写真確認ポップアップ -->
+            <div id="photoModal" class="modal" hidden>
+                <div class="modal-content">
+
+                    <button
+                        type="button"
+                        class="close-button"
+                        onclick="closePhotoDialog()">
+                        ×
+                    </button>
+
+                    <h3 id="modalTitle">写真</h3>
+
+                    <div class="preview-area">
+                        <img
+                            id="previewImage"
+                            src=""
+                            alt="選択した写真">
+                    </div>
+
+                    <div class="modal-buttons">
+                        <button
+                            type="button"
+                            onclick="reselectPhoto()">
+                            再選択
+                        </button>
 
                         <button
                             type="button"
-                            class="close-button"
-                            onclick="closePhotoDialog()">
-                            ×
+                            onclick="confirmPhoto()">
+                            登録
                         </button>
-
-                        <h3 id="modalTitle">写真</h3>
-
-                        <div class="preview-area">
-                            <img
-                                id="previewImage"
-                                src=""
-                                alt="選択した写真">
-                        </div>
-
-                        <div class="modal-buttons">
-                            <button
-                                type="button"
-                                onclick="reselectPhoto()">
-                                再選択
-                            </button>
-
-                            <button
-                                type="button"
-                                onclick="confirmPhoto()">
-                                登録
-                            </button>
-                        </div>
                     </div>
                 </div>
-        </form>
-
-
+            </div>
         </form>
 
         <!-- 編集・キャンセル・削除ボタン -->
@@ -813,6 +820,14 @@
                     <!-- 削除確認ポップアップ -->
                     <div id="deleteModal" class="modal" hidden>
                         <div class="modal-content">
+
+                            <button
+                                type="button"
+                                class="close-button"
+                                onclick="closeDeleteModal()">
+                                ×
+                            </button>
+
                             <p>この店舗情報を削除します。</p>
 
                             <div class="modal-buttons">
