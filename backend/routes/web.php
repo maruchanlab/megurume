@@ -9,6 +9,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RestaurantController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureEmployee;
+use App\Http\Middleware\EnsureInitialSetupCompleted;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -28,7 +29,7 @@ Route::middleware('throttle:12,1')->group(function () {
 });
 
 // ログインした人だけが利用できるURL
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'auth.session', 'cache.headers:private;no_store'])->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])
         ->name('logout');
 
@@ -61,10 +62,12 @@ Route::middleware('auth')->group(function () {
         ->name('initial-setup.update');
 
     // 店舗登録画面
-    Route::get('/restaurants/create', [RestaurantController::class, 'create'])
-        ->name('restaurants.create');
-    Route::post('/restaurants', [RestaurantController::class, 'store'])
-        ->name('restaurants.store');
+    Route::middleware(EnsureInitialSetupCompleted::class)->group(function () {
+        Route::get('/restaurants/create', [RestaurantController::class, 'create'])
+            ->name('restaurants.create');
+        Route::post('/restaurants', [RestaurantController::class, 'store'])
+            ->name('restaurants.store');
+    });
     Route::middleware(EnsureEmployee::class)->group(function () {
         Route::controller(EmployeeReceiptController::class)->prefix('receipts')->name('receipts.')->group(function () {
             Route::get('/', 'index')->name('index');

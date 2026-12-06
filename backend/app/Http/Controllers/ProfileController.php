@@ -57,6 +57,8 @@ class ProfileController extends Controller
         }
 
         if ($newPassword !== null) {
+            // auth.session が、この端末には変更後のパスワード情報を記録する。
+            $request->user()->refresh();
             $request->session()->regenerate(true);
         }
 

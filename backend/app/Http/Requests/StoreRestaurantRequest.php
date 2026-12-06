@@ -36,8 +36,8 @@ class StoreRestaurantRequest extends FormRequest
             'closed_days' => ['nullable', 'string', 'max:100'],
 
             // 価格帯
-            'price_min' => ['nullable', 'integer', 'min:0'],
-            'price_max' => ['nullable', 'integer', 'min:0', 'gte:price_min'],
+            'price_min' => ['nullable', 'integer', 'between:0,4294967295'],
+            'price_max' => ['nullable', 'integer', 'between:0,4294967295', ...($this->filled('price_min') ? ['gte:price_min'] : [])],
 
             // ジャンル（最低1つは必須）
             'genre_id_1' => ['required', 'integer', 'exists:genres,id'],
@@ -50,8 +50,18 @@ class StoreRestaurantRequest extends FormRequest
             'store_image' => ['nullable', 'image'],
 
             // 料理写真（任意・最大5枚）
-            'food_images' => ['nullable', 'array', 'max:5'],
+            'food_images' => ['nullable', 'array', 'list', 'max:5'],
             'food_images.*' => ['image'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'price_max.gte' => '最高価格は最低価格以上にしてください。',
+            'price_min.between' => '最低価格は0〜4,294,967,295円の範囲で入力してください。',
+            'price_max.between' => '最高価格は0〜4,294,967,295円の範囲で入力してください。',
+            'food_images.list' => '料理写真を選び直してください。',
         ];
     }
 }
