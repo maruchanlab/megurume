@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\InitialSetupController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\EmployeeReceiptController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RestaurantController;
 use App\Http\Middleware\EnsureEmployee;
@@ -63,6 +64,14 @@ Route::middleware('auth')->group(function () {
     Route::post('/restaurants', [RestaurantController::class, 'store'])
         ->name('restaurants.store');
     Route::middleware(EnsureEmployee::class)->group(function () {
+        Route::controller(EmployeeReceiptController::class)->prefix('receipts')->name('receipts.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{receipt}', 'show')->whereNumber('receipt')->name('show');
+            Route::get('/{receipt}/image', 'image')->whereNumber('receipt')->name('image');
+        });
+
         Route::get('/restaurants', [RestaurantController::class, 'index'])->name('restaurants.index');
         Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
