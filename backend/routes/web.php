@@ -2,6 +2,10 @@
 
 use App\Http\Controllers\Auth\InitialSetupController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RestaurantController;
+use App\Http\Middleware\EnsureEmployee;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\RestaurantDetailController;
@@ -13,6 +17,14 @@ Route::view('/login', 'auth.login')->name('login');
 // ログイン処理
 Route::post('/login', [LoginController::class, 'store'])
     ->name('login.store');
+
+Route::middleware('throttle:12,1')->group(function () {
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'edit'])
+        ->name('password.reset');
+
+    Route::post('/reset-password', [PasswordResetController::class, 'update'])
+        ->name('password.update');
+});
 
 // ログインした人だけが利用できるURL
 Route::middleware('auth')->group(function () {
@@ -41,28 +53,14 @@ Route::middleware('auth')->group(function () {
 
     Route::put('/initial-setup', [InitialSetupController::class, 'update'])
         ->name('initial-setup.update');
-    // 店舗詳細画面
-    Route::get(
-        '/restaurants/{restaurant}',
-        [RestaurantDetailController::class, 'show']
-    )
-        ->whereNumber('restaurant')
-        ->name('restaurants.show');
 
-
-    // お気に入り登録
-    Route::post(
-        '/restaurants/{restaurant}/favorite',
-        [FavoriteController::class, 'store']
-    )
-        ->whereNumber('restaurant')
-        ->name('restaurants.favorite.store');
-
-    // お気に入り解除
-    Route::delete(
-        '/restaurants/{restaurant}/favorite',
-        [FavoriteController::class, 'destroy']
-    )
-        ->whereNumber('restaurant')
-        ->name('restaurants.favorite.destroy');
+    // 店舗登録画面
+    Route::get('/restaurants/create', [RestaurantController::class, 'create'])
+        ->name('restaurants.create');
+    Route::post('/restaurants', [RestaurantController::class, 'store'])
+        ->name('restaurants.store');
+    Route::middleware(EnsureEmployee::class)->group(function () {
+        Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+        Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    });
 });
