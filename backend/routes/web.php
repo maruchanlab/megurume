@@ -1,10 +1,12 @@
 <?php
 
+use App\Http\Controllers\Admin\ReceiptController as AdminReceiptController;
 use App\Http\Controllers\Auth\InitialSetupController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RestaurantController;
+use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureEmployee;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -66,5 +68,17 @@ Route::middleware('auth')->group(function () {
         Route::get('/restaurants', [RestaurantController::class, 'index'])->name('restaurants.index');
         Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    });
+
+    Route::middleware(EnsureAdmin::class)->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/receipts', [AdminReceiptController::class, 'index'])->name('receipts.index');
+        Route::get('/receipts/{receipt}', [AdminReceiptController::class, 'show'])
+            ->whereNumber('receipt')->name('receipts.show');
+        Route::get('/receipts/{receipt}/image', [AdminReceiptController::class, 'image'])
+            ->whereNumber('receipt')->name('receipts.image');
+        Route::post('/receipts/{receipt}/approve', [AdminReceiptController::class, 'approve'])
+            ->whereNumber('receipt')->name('receipts.approve');
+        Route::post('/receipts/{receipt}/reject', [AdminReceiptController::class, 'reject'])
+            ->whereNumber('receipt')->name('receipts.reject');
     });
 });
