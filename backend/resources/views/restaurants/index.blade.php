@@ -1,0 +1,111 @@
+<x-layouts.app title="ホーム">
+    <main class="mx-auto max-w-7xl space-y-8 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-300 pb-4">
+            <h1 class="text-2xl font-semibold">ホーム</h1>
+            <x-ui.button :href="route('restaurants.create')">店舗登録</x-ui.button>
+        </div>
+
+        @if (session('success'))
+            <x-ui.alert tone="success">{{ session('success') }}</x-ui.alert>
+        @endif
+
+        @if ($recommendations->isNotEmpty())
+            <section aria-labelledby="recommendations-heading">
+                <h2 id="recommendations-heading" class="mb-3 text-lg font-semibold">今日のおすすめ</h2>
+                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($recommendations as $recommendation)
+                        <x-restaurant-card :restaurant="$recommendation->restaurant" :genre-names="$genreNames"
+                            :is-favorite="in_array($recommendation->restaurant_id, $favoriteIds, true)" />
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
+        <section aria-labelledby="restaurants-heading" class="space-y-4">
+            <h2 id="restaurants-heading" class="text-lg font-semibold">店舗一覧</h2>
+            <x-ui.panel>
+                <form id="restaurant-filters" method="GET" action="{{ route('restaurants.index') }}" class="space-y-4">
+                    <div class="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+                        <x-ui.input label="店舗名" id="restaurant-keyword" name="keyword" type="search"
+                            :value="old('keyword', $filters['keyword'] ?? '')" maxlength="150" />
+                        <x-ui.button type="submit">検索</x-ui.button>
+                    </div>
+
+                    <details @if (collect($filters)->except('keyword')->filter()->isNotEmpty() || $errors->any()) open @endif>
+                        <summary class="w-fit cursor-pointer rounded-md text-sm font-semibold text-stone-800
+                            focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-800">絞り込み</summary>
+                        <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                            <label for="restaurant-genre" class="grid gap-1.5 text-sm font-semibold">
+                                ジャンル
+                                <select id="restaurant-genre" name="genre"
+                                    class="min-h-11 rounded-md border border-stone-400 bg-white px-3 font-normal">
+                                    <option value="">指定なし</option>
+                                    @foreach ($genres as $genre)
+                                        <option value="{{ $genre->id }}" @selected((int) old('genre', $filters['genre'] ?? 0) === $genre->id)>{{ $genre->name }}</option>
+                                    @endforeach
+                                </select>
+                            </label>
+                            @foreach (['price_from' => '下限', 'price_to' => '上限'] as $field => $label)
+                                <label for="{{ $field }}" class="grid gap-1.5 text-sm font-semibold">
+                                    価格帯（{{ $label }}）
+                                    <select id="{{ $field }}" name="{{ $field }}"
+                                        class="min-h-11 rounded-md border border-stone-400 bg-white px-3 font-normal">
+                                        <option value="">指定なし</option>
+                                        @foreach ($priceOptions as $price)
+                                            <option value="{{ $price }}" @selected((int) old($field, $filters[$field] ?? 0) === $price)>{{ number_format($price) }}円</option>
+                                        @endforeach
+                                    </select>
+                                </label>
+                            @endforeach
+                            <label for="restaurant-sort" class="grid gap-1.5 text-sm font-semibold">
+                                並び替え
+                                <select id="restaurant-sort" name="sort"
+                                    class="min-h-11 rounded-md border border-stone-400 bg-white px-3 font-normal">
+                                    @foreach ($sorts as $value => $label)
+                                        <option value="{{ $value }}" @selected(old('sort', $filters['sort'] ?? 'newest') === $value)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </label>
+                        </div>
+                        <div class="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                            <label class="flex min-h-9 items-center gap-2">
+                                <input class="size-4 accent-stone-800" type="checkbox" name="healthy_lunch"
+                                    value="1" @checked(old('healthy_lunch', $filters['healthy_lunch'] ?? false))>
+                                健康ランチ手当対象のみ
+                            </label>
+                            <label class="flex min-h-9 items-center gap-2">
+                                <input class="size-4 accent-stone-800" type="checkbox" name="favorite"
+                                    value="1" @checked(old('favorite', $filters['favorite'] ?? false))>
+                                お気に入りのみ
+                            </label>
+                        </div>
+                    </details>
+
+                    <x-ui.button variant="secondary" :href="route('restaurants.index')">検索・絞り込み解除</x-ui.button>
+                    <div id="restaurant-search-error" role="alert" class="text-sm text-red-800" @if (! $errors->any()) hidden @endif>
+                        {{ implode(' ', $errors->all()) }}
+                    </div>
+                </form>
+            </x-ui.panel>
+
+            <div id="restaurant-results" class="space-y-4">
+                <p role="status" class="text-sm text-stone-600">{{ $restaurants->total() }}件</p>
+                @if ($restaurants->isNotEmpty())
+                    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        @foreach ($restaurants as $restaurant)
+                            <x-restaurant-card :restaurant="$restaurant" :genre-names="$genreNames"
+                                :is-favorite="in_array($restaurant->id, $favoriteIds, true)" />
+                        @endforeach
+                    </div>
+                    {{ $restaurants->links() }}
+                @else
+                    <p class="rounded-md border border-stone-300 bg-white p-5 text-stone-700">条件に合う店舗がありません。</p>
+                @endif
+            </div>
+        </section>
+    </main>
+
+    @push('scripts')
+        <script src="{{ asset('js/restaurant-search.js') }}" defer></script>
+    @endpush
+</x-layouts.app>

@@ -47,7 +47,7 @@ class InitialSetupTest extends TestCase
         $this->assertTrue(Hash::check('new-password', $savedUser->password));
         $this->assertFalse(Hash::check('password', $savedUser->password));
 
-        $this->get(route('home'))->assertOk();
+        $this->followingRedirects()->get(route('home'))->assertOk()->assertSee('店舗一覧');
         $this->post(route('logout'))->assertRedirect(route('login'));
         $this->post(route('login.store'), [
             'employee_id' => $savedUser->employee_id,

@@ -9,7 +9,7 @@
 | GET | `/login` | `login` | ログイン画面 | main |
 | POST | `/login` | `login.store` | ログイン処理 | main |
 | POST | `/logout` | `logout` | ログイン済みユーザー | main |
-| GET | `/` | `home` | 社員・管理者のホーム | main（確認用画面） |
+| GET | `/` | `home` | 社員は店舗一覧へ。管理者は確認用ホーム | 社員ホーム統合 |
 | GET | `/initial-setup` | `initial-setup` | 初回登録未完了の社員 | main |
 | PUT | `/initial-setup` | `initial-setup.update` | 初回登録未完了の社員 | main |
 | GET | `/profile` | `profile.show` | 初回登録を終えた社員本人のマイページ | 作業中 |
@@ -21,9 +21,9 @@
 
 | メソッド | URL | ルート名 | 対象 | 状況 |
 | --- | --- | --- | --- | --- |
-| GET | `/restaurants` | `restaurants.index` | 一覧・検索・絞り込み | 作業中 |
-| GET | `/restaurants/create` | `restaurants.create` | 社員の店舗登録フォーム | 作業中 |
-| POST | `/restaurants` | `restaurants.store` | 社員の店舗登録 | 作業中 |
+| GET | `/restaurants` | `restaurants.index` | 初回登録を終えた社員の一覧・検索・絞り込み | 社員ホーム統合 |
+| GET | `/restaurants/create` | `restaurants.create` | 店舗登録フォーム | main |
+| POST | `/restaurants` | `restaurants.store` | 店舗登録 | main |
 | GET | `/restaurants/{restaurant}` | `restaurants.show` | 店舗詳細 | 作業中 |
 | GET | `/restaurants/{restaurant}/edit` | `restaurants.edit` | 店舗の編集画面 | 作業中 |
 | PUT | `/restaurants/{restaurant}` | `restaurants.update` | 店舗の更新 | 作業中 |
