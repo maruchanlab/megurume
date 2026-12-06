@@ -49,7 +49,7 @@ class SampleDataCommandTest extends TestCase
 
     public function test_legacy_admin_keeps_its_id_and_receipt_history_without_resetting_password_on_later_seeds(): void
     {
-        $this->artisan('sample:setup')->assertSuccessful();
+        $this->artisan('sample:setup', ['--pattern' => 'demo'])->assertSuccessful();
         $admin = User::where('employee_id', 'admin')->firstOrFail();
         DB::table('users')->where('id', $admin->id)->update([
             'employee_id' => 'kanri1', 'password' => Hash::make('legacy-password'),
@@ -70,9 +70,84 @@ class SampleDataCommandTest extends TestCase
         $this->assertTrue(Hash::check('changed-app-password', $renamed->fresh()->password));
     }
 
-    public function test_demo_has_statuses_relations_and_real_placeholder_images(): void
+    public function test_system_test_pattern_uses_the_fixed_accounts_restaurants_and_genres(): void
     {
         $this->artisan('sample:setup')->assertSuccessful();
+
+        $this->assertDatabaseCount('users', 14);
+        $this->assertDatabaseCount('restaurants', 10);
+        $this->assertDatabaseCount('reviews', 0);
+        $this->assertDatabaseCount('genres', 12);
+        $this->assertDatabaseCount('receipts', 0);
+        $this->assertSame([
+            'からから', 'がっちゃん', 'ちゃんちゃんこ', 'ぱんや', '１３',
+            'かりーや', 'さらすぱ', 'ぴっざ', '担々麺始めました', 'きっとかっと',
+        ], DB::table('restaurants')->orderBy('id')->pluck('name')->all());
+        $this->assertSame(0, DB::table('restaurants')->whereNotNull('phone_number')->count());
+        $this->assertSame(0, DB::table('restaurants')->whereNotNull('deleted_at')->count());
+        $this->assertSame(0, DB::table('restaurants')->where('is_healthy_lunch_eligible', true)->count());
+        $photos = DB::table('restaurants')->get(['store_image', 'food_image_1', 'food_image_2', 'food_image_3']);
+        $this->assertCount(10, $photos->pluck('food_image_1')->map(fn (string $path) => basename($path))->unique());
+        $this->assertCount(4, $photos->pluck('store_image')->map(fn (string $path) => basename($path))->unique());
+        $this->assertCount(40, $photos->flatMap(fn (object $row) => array_values((array) $row))->unique());
+        $this->assertDatabaseHas('users', ['employee_id' => 'admin', 'username' => 'かんり', 'phone_number' => null]);
+        $this->assertEquals(['shain1', 'shain5'], User::where('is_initial_setup_completed', false)
+            ->orderBy('employee_id')->pluck('employee_id')->all());
+        $this->assertDatabaseHas('users', ['employee_id' => 'lock01', 'failed_login_attempts' => 0]);
+        $employee = User::where('employee_id', 'reset01')->firstOrFail();
+        $this->assertSame('test11@maruchan.dev', $employee->email);
+        $this->assertTrue(Hash::check('Test-login-01!', $employee->password));
+
+        $restaurant = DB::table('restaurants')->where('name', 'ちゃんちゃんこ')->first();
+        $this->assertSame('月曜日', $restaurant->closed_days);
+        $this->assertSame('2026-05-09 00:00:00', $restaurant->updated_at);
+        $this->assertSame(2000, $restaurant->price_max);
+        $this->assertSame(0, (int) $restaurant->is_healthy_lunch_eligible);
+        $genres = DB::table('genres')->pluck('name', 'id');
+        $this->assertSame('その他', $genres[$restaurant->genre_id_1]);
+        $this->assertStringEndsWith('/grilled-mackerel.jpg', $restaurant->food_image_1);
+        $this->assertNull($restaurant->genre_id_2);
+        $this->assertDatabaseHas('restaurants', [
+            'name' => 'からから',
+            'genre_id_1' => $genres->search('肉料理', true),
+            'genre_id_2' => $genres->search('揚げ物', true),
+            'genre_id_3' => $genres->search('定食・丼もの', true),
+        ]);
+        $images = [$restaurant->store_image, $restaurant->food_image_1, $restaurant->food_image_2, $restaurant->food_image_3];
+        foreach ($images as $image) {
+            $this->assertStringEndsWith('.jpg', $image);
+            $this->assertSame('image/jpeg', getimagesizefromstring(Storage::disk('public')->get($image))['mime']);
+        }
+        $this->assertNull($restaurant->food_image_4);
+        $this->assertNull($restaurant->food_image_5);
+
+        $sameSourcePhoto = DB::table('restaurants')->where('name', 'からから')->value('store_image');
+        $this->assertSame(basename($restaurant->store_image), basename($sameSourcePhoto));
+        Storage::disk('public')->delete($sameSourcePhoto);
+        Storage::disk('public')->assertExists($restaurant->store_image);
+
+        $admin = User::where('employee_id', 'admin')->firstOrFail();
+        $admin->update(['full_name' => '変更した管理者', 'password' => 'changed-password']);
+        $this->artisan('sample:setup', ['--reset' => true, '--yes' => true])->assertSuccessful();
+        $this->assertSame('変更した管理者', $admin->fresh()->full_name);
+        $this->assertTrue(Hash::check('changed-password', $admin->fresh()->password));
+        $this->assertCount(1, Storage::disk('public')->directories('sample-data'));
+    }
+
+    public function test_system_test_start_has_accounts_and_genres_but_no_registered_restaurants(): void
+    {
+        $this->artisan('sample:setup', ['--pattern' => 'system-test-start'])->assertSuccessful();
+
+        $this->assertDatabaseCount('users', 14);
+        $this->assertDatabaseHas('users', ['employee_id' => 'shain1', 'is_initial_setup_completed' => false]);
+        $this->assertDatabaseCount('genres', 12);
+        $this->assertDatabaseCount('restaurants', 0);
+        $this->assertCount(0, Storage::disk('public')->allFiles('sample-data'));
+    }
+
+    public function test_demo_has_statuses_relations_and_real_placeholder_images(): void
+    {
+        $this->artisan('sample:setup', ['--pattern' => 'demo'])->assertSuccessful();
 
         $this->assertDatabaseCount('users', 16);
         $this->assertSame(15, DB::table('users')->where('role', 'employee')->count());
@@ -102,7 +177,7 @@ class SampleDataCommandTest extends TestCase
 
     public function test_custom_counts_and_seed_can_rebuild_changed_or_deleted_records(): void
     {
-        $options = ['--users' => 10, '--restaurants' => 12, '--seed' => 42];
+        $options = ['--pattern' => 'demo', '--users' => 10, '--restaurants' => 12, '--seed' => 42];
         $this->artisan('sample:setup', $options)->assertSuccessful();
         $originalName = DB::table('users')->where('employee_id', 'sample0002')->value('full_name');
         $originalAddress = DB::table('restaurants')->where('name', 'サンプル店舗0001')->value('address');
@@ -136,7 +211,7 @@ class SampleDataCommandTest extends TestCase
 
     public function test_failed_rebuild_restores_old_data_and_removes_only_new_images(): void
     {
-        $this->artisan('sample:setup')->assertSuccessful();
+        $this->artisan('sample:setup', ['--pattern' => 'demo'])->assertSuccessful();
         $originalUser = User::where('employee_id', 'syain1')->firstOrFail();
         $originalImage = DB::table('receipts')->value('image_key');
         $originalUser->update(['full_name' => '変更した氏名']);
@@ -146,7 +221,7 @@ class SampleDataCommandTest extends TestCase
             }
         });
 
-        $this->artisan('sample:setup', ['--reset' => true, '--yes' => true])->assertFailed();
+        $this->artisan('sample:setup', ['--pattern' => 'demo', '--reset' => true, '--yes' => true])->assertFailed();
 
         $this->assertDatabaseHas('users', ['id' => $originalUser->id, 'full_name' => '変更した氏名']);
         $this->assertDatabaseCount('receipts', 24);
@@ -211,7 +286,14 @@ class SampleDataCommandTest extends TestCase
     public function test_invalid_pattern_or_counts_do_not_reset_existing_data(): void
     {
         User::factory()->create();
-        foreach ([['--pattern' => 'typo'], ['--users' => 'abc'], ['--restaurants' => 0], ['--seed' => -1], ['--pattern' => 'basic', '--users' => 10]] as $options) {
+        foreach ([
+            ['--pattern' => 'typo'],
+            ['--pattern' => 'demo', '--users' => 'abc'],
+            ['--pattern' => 'demo', '--restaurants' => 0],
+            ['--pattern' => 'demo', '--seed' => -1],
+            ['--pattern' => 'basic', '--users' => 10],
+            ['--seed' => 42],
+        ] as $options) {
             $this->artisan('sample:setup', [...$options, '--reset' => true, '--yes' => true])->assertFailed();
         }
         $this->assertDatabaseCount('users', 1);
@@ -230,7 +312,7 @@ class SampleDataCommandTest extends TestCase
 
     public function test_employee_top_up_reaches_fifteen_without_changing_existing_users_or_receipts(): void
     {
-        $this->artisan('sample:setup', ['--users' => 8])->assertSuccessful();
+        $this->artisan('sample:setup', ['--pattern' => 'demo', '--users' => 8])->assertSuccessful();
         $originalUsers = DB::table('users')->orderBy('id')->get();
         $originalReceipts = DB::table('receipts')->orderBy('id')->get();
 
