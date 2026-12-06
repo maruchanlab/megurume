@@ -68,7 +68,7 @@ Route::middleware('auth')->group(function () {
         ->name('restaurants.destroy');
 
     Route::middleware(EnsureEmployee::class)->group(function () {
-            // 店舗登録画面
+        // 店舗登録画面
         Route::get('/restaurants/create', [RestaurantController::class, 'create'])
             ->name('restaurants.create');
         Route::post('/restaurants', [RestaurantController::class, 'store'])
@@ -78,6 +78,5 @@ Route::middleware('auth')->group(function () {
         Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     });
-
 
 });

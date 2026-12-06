@@ -487,7 +487,7 @@
                         type="number"
                         id="price_min"
                         name="price_min"
-                        value="{{ old('price_min', $restaurant->price_min ?? 0) }}"
+                        value="{{ old('price_min', $restaurant->price_min) }}"
                         min="0">
 
                     <span>～</span>
@@ -497,8 +497,8 @@
                         type="number"
                         id="price_max"
                         name="price_max"
-                        value="{{ old('price_max', $restaurant->price_max ?? 100) }}"
-                        min="100">
+                        value="{{ old('price_max', $restaurant->price_max) }}"
+                        min="0">
                 </div>
 
                 @error('price_min')
@@ -1275,6 +1275,19 @@
                 '.existing-image-item input[type="checkbox"]'
             ).forEach(checkbox => {
                 toggleImageRemoval(checkbox);
+            });
+            // 価格帯の入力チェック
+            const priceMin = document.getElementById('price_min');
+            const priceMax = document.getElementById('price_max');
+
+            // 下限の入力に合わせて上限の最小値を変更
+            priceMin.addEventListener('input', function() {
+                priceMax.min = priceMin.value || 0;
+            });
+
+            // 上限の入力に合わせて下限の最大値を変更
+            priceMax.addEventListener('input', function() {
+                priceMin.max = priceMax.value || '';
             });
 
             initializeClosedDays();

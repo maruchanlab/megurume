@@ -29,7 +29,7 @@ class RestaurantController extends Controller
             ->when($filters['keyword'] ?? null, function (Builder $query, string $keyword): void {
                 // %と_は検索文字として扱い、ワイルドカードにしない
                 $escaped = preg_replace('/[!%_]/', '!$0', $keyword);
-                $query->whereRaw("name LIKE ? ESCAPE '!'", ['%' . $escaped . '%']);
+                $query->whereRaw("name LIKE ? ESCAPE '!'", ['%'.$escaped.'%']);
             })
             ->when($filters['genre'] ?? null, function (Builder $query, int|string $genreId): void {
                 $query->where(function (Builder $query) use ($genreId): void {
@@ -40,16 +40,16 @@ class RestaurantController extends Controller
             })
             // 指定した価格帯と、店舗の価格帯が重なる店舗を表示する。
             // 最低値だけの店舗は上限なし、最大値だけの店舗は下限なしとして扱い、どちらも未設定の店舗は含めない
-            ->when($filters['price_from'] ?? null, fn(Builder $query, int|string $from) => $query->where(
-                fn(Builder $query) => $query->where('price_max', '>=', $from)
-                    ->orWhere(fn(Builder $query) => $query->whereNull('price_max')->whereNotNull('price_min')),
+            ->when($filters['price_from'] ?? null, fn (Builder $query, int|string $from) => $query->where(
+                fn (Builder $query) => $query->where('price_max', '>=', $from)
+                    ->orWhere(fn (Builder $query) => $query->whereNull('price_max')->whereNotNull('price_min')),
             ))
-            ->when($filters['price_to'] ?? null, fn(Builder $query, int|string $to) => $query->where(
-                fn(Builder $query) => $query->where('price_min', '<=', $to)
-                    ->orWhere(fn(Builder $query) => $query->whereNull('price_min')->whereNotNull('price_max')),
+            ->when($filters['price_to'] ?? null, fn (Builder $query, int|string $to) => $query->where(
+                fn (Builder $query) => $query->where('price_min', '<=', $to)
+                    ->orWhere(fn (Builder $query) => $query->whereNull('price_min')->whereNotNull('price_max')),
             ))
-            ->when($request->boolean('healthy_lunch'), fn(Builder $query) => $query->where('is_healthy_lunch_eligible', true))
-            ->when($request->boolean('favorite'), fn(Builder $query) => $query->whereIn(
+            ->when($request->boolean('healthy_lunch'), fn (Builder $query) => $query->where('is_healthy_lunch_eligible', true))
+            ->when($request->boolean('favorite'), fn (Builder $query) => $query->whereIn(
                 'id',
                 Favorite::where('user_id', $user->id)->select('restaurant_id'),
             ));
@@ -117,7 +117,7 @@ class RestaurantController extends Controller
 
         // 料理写真を1枚ずつ保存
         foreach ($foodImages as $index => $image) {
-            $column = 'food_image_' . ($index + 1);
+            $column = 'food_image_'.($index + 1);
 
             $data[$column] = $image->store(
                 'restaurants',
@@ -134,6 +134,7 @@ class RestaurantController extends Controller
             ->route('home')
             ->with('success', '店舗情報を登録しました。');
     }
+
     /**
      * 店舗情報編集画面を表示する
      */
@@ -141,10 +142,13 @@ class RestaurantController extends Controller
     {
         $user = $request->user();
 
-        // 管理者または店舗を登録した社員本人か確認
+        // 管理者、または初期設定が完了した登録者本人か確認
         abort_unless(
             $user->role === 'admin'
-                || (int) $restaurant->created_by === (int) $user->id,
+                || (
+                    $user->is_initial_setup_completed
+                    && (int) $restaurant->created_by === (int) $user->id
+                ),
             403
         );
 
@@ -170,10 +174,13 @@ class RestaurantController extends Controller
     ): RedirectResponse {
         $user = $request->user();
 
-        // 管理者または店舗を登録した社員本人か確認
+        // 管理者、または初期設定が完了した登録者本人か確認
         abort_unless(
             $user->role === 'admin'
-                || (int) $restaurant->created_by === (int) $user->id,
+                || (
+                    $user->is_initial_setup_completed
+                    && (int) $restaurant->created_by === (int) $user->id
+                ),
             403
         );
 
@@ -200,7 +207,7 @@ class RestaurantController extends Controller
         $oldFoodImages = [];
 
         for ($i = 1; $i <= 5; $i++) {
-            $oldFoodImages[$i] = $restaurant->{'food_image_' . $i};
+            $oldFoodImages[$i] = $restaurant->{'food_image_'.$i};
         }
 
         // 削除前の写真パスを保存
@@ -253,7 +260,7 @@ class RestaurantController extends Controller
 
         // 料理写真を5つのカラムに振り分け
         for ($i = 1; $i <= 5; $i++) {
-            $data['food_image_' . $i] = $foodImagePaths[$i - 1] ?? null;
+            $data['food_image_'.$i] = $foodImagePaths[$i - 1] ?? null;
         }
 
         try {
@@ -291,6 +298,7 @@ class RestaurantController extends Controller
             ->route('home')
             ->with('success', '店舗情報を更新しました。');
     }
+
     /**
      * 店舗情報を削除する
      */
@@ -300,10 +308,13 @@ class RestaurantController extends Controller
     ): RedirectResponse {
         $user = $request->user();
 
-        // 管理者または店舗を登録した社員本人か確認
+        // 管理者、または初期設定が完了した登録者本人か確認
         abort_unless(
             $user->role === 'admin'
-                || (int) $restaurant->created_by === (int) $user->id,
+                || (
+                    $user->is_initial_setup_completed
+                    && (int) $restaurant->created_by === (int) $user->id
+                ),
             403
         );
 

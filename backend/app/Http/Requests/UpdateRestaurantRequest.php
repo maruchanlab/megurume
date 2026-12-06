@@ -18,7 +18,10 @@ class UpdateRestaurantRequest extends FormRequest
             && $restaurant
             && (
                 $user->role === 'admin'
-                || (int) $restaurant->created_by === (int) $user->id
+                || (
+                    $user->is_initial_setup_completed
+                    && (int) $restaurant->created_by === (int) $user->id
+                )
             );
     }
 
