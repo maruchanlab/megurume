@@ -187,19 +187,16 @@ class SampleData
     private function seedSystemTestRestaurants(string $directory, array $employeeIds): void
     {
         $genres = DB::table('genres')->pluck('id', 'display_order');
+        $assetDirectory = database_path('seeders/assets/system-test');
+        $photoNames = require $assetDirectory.'/restaurant-photos.php';
         $images = [];
-        foreach ([
-            'store_image' => 'storefront.jpg',
-            'food_image_1' => 'karaage-set.jpg',
-            'food_image_2' => 'udon.jpg',
-            'food_image_3' => 'curry.jpg',
-        ] as $column => $filename) {
-            $source = new File(database_path('seeders/assets/system-test/'.$filename));
+        foreach (array_unique(array_merge(...array_values($photoNames))) as $filename) {
+            $source = new File($assetDirectory.'/'.$filename);
             $path = Storage::disk('public')->putFileAs($directory, $source, $filename);
             if ($path === false) {
                 throw new RuntimeException('システムテスト用の写真を保存できませんでした。'.$filename);
             }
-            $images[$column] = $path;
+            $images[$filename] = $path;
         }
 
         $restaurants = [
@@ -215,6 +212,7 @@ class SampleData
             ['きっとかっと', '土曜日', 1000, '03-08', [12]],
         ];
 
+        $photoColumns = ['store_image', 'food_image_1', 'food_image_2', 'food_image_3'];
         foreach ($restaurants as $index => [$name, $closed, $max, $monthDay, $genreNumbers]) {
             $date = '2026-'.$monthDay.' 00:00:00';
             $row = [
@@ -228,8 +226,11 @@ class SampleData
                 'created_by' => $employeeIds[$index % 2 === 0 ? 'shain2' : 'shain3'],
                 'created_at' => $date,
                 'updated_at' => $date,
-                ...$images,
             ];
+
+            foreach ($photoNames[$name] as $slot => $filename) {
+                $row[$photoColumns[$slot]] = $images[$filename];
+            }
 
             foreach ($genreNumbers as $slot => $number) {
                 $row['genre_id_'.($slot + 1)] = $genres[$number];

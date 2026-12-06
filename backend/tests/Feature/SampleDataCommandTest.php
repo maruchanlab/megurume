@@ -86,6 +86,8 @@ class SampleDataCommandTest extends TestCase
         $this->assertSame(0, DB::table('restaurants')->whereNotNull('phone_number')->count());
         $this->assertSame(0, DB::table('restaurants')->whereNotNull('deleted_at')->count());
         $this->assertSame(0, DB::table('restaurants')->where('is_healthy_lunch_eligible', true)->count());
+        $this->assertSame(10, DB::table('restaurants')->distinct()->count('food_image_1'));
+        $this->assertSame(4, DB::table('restaurants')->distinct()->count('store_image'));
         $this->assertDatabaseHas('users', ['employee_id' => 'admin', 'username' => 'かんり', 'phone_number' => null]);
         $this->assertEquals(['shain1', 'shain5'], User::where('is_initial_setup_completed', false)
             ->orderBy('employee_id')->pluck('employee_id')->all());
@@ -101,6 +103,7 @@ class SampleDataCommandTest extends TestCase
         $this->assertSame(0, (int) $restaurant->is_healthy_lunch_eligible);
         $genres = DB::table('genres')->pluck('name', 'id');
         $this->assertSame('その他', $genres[$restaurant->genre_id_1]);
+        $this->assertStringEndsWith('/grilled-mackerel.jpg', $restaurant->food_image_1);
         $this->assertNull($restaurant->genre_id_2);
         $this->assertDatabaseHas('restaurants', [
             'name' => 'からから',
