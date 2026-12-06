@@ -5,8 +5,11 @@ use App\Http\Controllers\Auth\InitialSetupController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\EmployeeReceiptController;
+use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RestaurantController;
+use App\Http\Controllers\RestaurantDetailController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureEmployee;
 use App\Http\Middleware\EnsureInitialSetupCompleted;
@@ -90,7 +93,58 @@ Route::middleware(['auth', 'auth.session', 'cache.headers:private;no_store'])->g
             ->whereNumber('receipt')->name('receipts.image');
         Route::post('/receipts/{receipt}/approve', [AdminReceiptController::class, 'approve'])
             ->whereNumber('receipt')->name('receipts.approve');
+
         Route::post('/receipts/{receipt}/reject', [AdminReceiptController::class, 'reject'])
             ->whereNumber('receipt')->name('receipts.reject');
     });
+
+    // 店舗詳細画面
+    Route::get(
+        '/restaurants/{restaurant}',
+        [RestaurantDetailController::class, 'show']
+    )
+        ->whereNumber('restaurant')
+        ->name('restaurants.show');
+
+    // お気に入り登録
+    Route::post(
+        '/restaurants/{restaurant}/favorite',
+        [FavoriteController::class, 'store']
+    )
+        ->whereNumber('restaurant')
+        ->name('restaurants.favorite.store');
+
+    // お気に入り解除
+    Route::delete(
+        '/restaurants/{restaurant}/favorite',
+        [FavoriteController::class, 'destroy']
+    )
+        ->whereNumber('restaurant')
+        ->name('restaurants.favorite.destroy');
+
+    // 口コミ登録
+    Route::post(
+        '/restaurants/{restaurant}/reviews',
+        [ReviewController::class, 'store']
+    )
+        ->whereNumber('restaurant')
+        ->name('restaurants.reviews.store');
+
+    // 口コミ編集
+    Route::patch(
+        '/restaurants/{restaurant}/reviews/{review}',
+        [ReviewController::class, 'update']
+    )
+        ->whereNumber('restaurant')
+        ->whereNumber('review')
+        ->name('restaurants.reviews.update');
+
+    // 口コミ削除
+    Route::delete(
+        '/restaurants/{restaurant}/reviews/{review}',
+        [ReviewController::class, 'destroy']
+    )
+        ->whereNumber('restaurant')
+        ->whereNumber('review')
+        ->name('restaurants.reviews.destroy');
 });
