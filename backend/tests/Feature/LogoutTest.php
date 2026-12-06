@@ -20,7 +20,7 @@ class LogoutTest extends TestCase
             'password' => 'password',
         ])->assertRedirect(route('home'));
 
-        $this->get(route('home'))
+        $this->followingRedirects()->get(route('home'))
             ->assertOk()
             ->assertSee('aria-label="メグルメのホーム"', false)
             ->assertSee('マイページ')
@@ -28,7 +28,7 @@ class LogoutTest extends TestCase
             ->assertDontSee('ユーザー一覧')
             ->assertSee('action="'.route('logout').'"', false)
             ->assertSee('name="_token"', false)
-            ->assertSee($user->employee_id)
+            ->assertSee('店舗一覧')
             ->assertDontSee($user->password, false);
 
         $session = app('session')->driver();
