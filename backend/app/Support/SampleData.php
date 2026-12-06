@@ -343,11 +343,6 @@ class SampleData
                 DB::table('favorites')->insert([
                     'user_id' => $employeeId, 'restaurant_id' => $restaurantId, 'created_at' => $now,
                 ]);
-                DB::table('daily_recommendations')->insert([
-                    'user_id' => $employeeId, 'restaurant_id' => $restaurantId,
-                    'recommendation_date' => $now->toDateString(),
-                    'display_order' => $i + 1, 'created_at' => $now,
-                ]);
             }
         }
 
@@ -357,6 +352,21 @@ class SampleData
             DB::table('users')->where('id', $deletedUserId)->update(['deleted_at' => $now]);
             DB::table('restaurants')->where('id', end($restaurantIds))->update(['deleted_at' => $now]);
             DB::table('reviews')->where('id', DB::table('reviews')->min('id'))->update(['deleted_at' => $now]);
+        }
+
+        $eligibleIds = DB::table('restaurants')->whereNull('deleted_at')
+            ->where('is_healthy_lunch_eligible', true)->orderBy('id')->pluck('id')->all();
+        $recommendationDate = $now->copy()->setTimezone('Asia/Tokyo')->toDateString();
+        foreach ($employeeIds as $index => $employeeId) {
+            for ($i = 0; $i < min(3, count($eligibleIds)); $i++) {
+                DB::table('daily_recommendations')->insert([
+                    'user_id' => $employeeId,
+                    'restaurant_id' => $eligibleIds[($index + $i) % count($eligibleIds)],
+                    'recommendation_date' => $recommendationDate,
+                    'display_order' => $i + 1,
+                    'created_at' => $now,
+                ]);
+            }
         }
     }
 

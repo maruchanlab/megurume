@@ -1,6 +1,6 @@
 # メグルメの画面URLとルート名
 
-2026年12月3日時点。Bladeのリンクやフォームには、以下のルート名を使います。「作業中」は機能ブランチの定義、「案」は担当間で調整する名前です。ルートを追加するときは、URL・名前・権限をこの表にも反映してください。
+Bladeのリンクやフォームには、以下のルート名を使います。「作業中」は機能ブランチの定義、「案」は担当間で調整する名前です。ルートを追加するときは、URL・名前・権限をこの表にも反映してください。
 
 ## 共通と認証
 
@@ -9,13 +9,13 @@
 | GET | `/login` | `login` | ログイン画面 | main |
 | POST | `/login` | `login.store` | ログイン処理 | main |
 | POST | `/logout` | `logout` | ログイン済みユーザー | main |
-| GET | `/` | `home` | 社員は店舗一覧へ。管理者は確認用ホーム | 社員ホーム統合 |
+| GET | `/` | `home` | 社員・管理者それぞれのホームへ | 実装済み |
 | GET | `/initial-setup` | `initial-setup` | 初回登録未完了の社員 | main |
 | PUT | `/initial-setup` | `initial-setup.update` | 初回登録未完了の社員 | main |
-| GET | `/profile` | `profile.show` | 初回登録を終えた社員本人のマイページ | 作業中 |
-| PATCH | `/profile` | `profile.update` | 社員本人のプロフィール更新・任意のパスワード変更 | 作業中 |
-| GET | `/reset-password/{token}` | `password.reset` | メールから開く再設定画面 | 案 |
-| POST | `/reset-password` | `password.update` | 有効な再設定情報による更新 | 案 |
+| GET | `/profile` | `profile.show` | 初回登録を終えた社員本人のマイページ | main |
+| PATCH | `/profile` | `profile.update` | 社員本人のプロフィール更新・任意のパスワード変更 | main |
+| GET | `/reset-password/{token}` | `password.reset` | メールから開く再設定画面 | main |
+| POST | `/reset-password` | `password.update` | 有効な再設定情報による更新 | main |
 
 ## 店舗・口コミ・お気に入り
 
@@ -52,17 +52,18 @@
 
 | メソッド | URL | ルート名 | 対象 | 状況 |
 | --- | --- | --- | --- | --- |
+| GET | `/admin/restaurants` | `admin.restaurants.index` | 管理者ホームの店舗一覧・検索・絞り込み | fix/design-audit |
 | GET | `/admin/users` | `admin.users.index` | ユーザー一覧 | 案 |
 | POST | `/admin/users` | `admin.users.store` | ユーザー登録 | 案 |
 | GET | `/admin/users/{user}` | `admin.users.show` | ユーザー参照 | 案 |
 | PATCH | `/admin/users/{user}` | `admin.users.update` | ユーザー編集 | 案 |
 | DELETE | `/admin/users/{user}` | `admin.users.destroy` | ユーザー削除 | 案 |
 | POST | `/admin/users/{user}/password-reset` | `admin.users.password-reset.store` | 再設定メール送信 | 案 |
-| GET | `/admin/receipts` | `admin.receipts.index` | 全社員の領収書一覧 | 作業中 |
-| GET | `/admin/receipts/{receipt}` | `admin.receipts.show` | 領収書詳細 | 作業中 |
-| GET | `/admin/receipts/{receipt}/image` | `admin.receipts.image` | 領収書画像 | 作業中 |
-| POST | `/admin/receipts/{receipt}/approve` | `admin.receipts.approve` | 承認 | 作業中 |
-| POST | `/admin/receipts/{receipt}/reject` | `admin.receipts.reject` | 却下 | 作業中 |
+| GET | `/admin/receipts` | `admin.receipts.index` | 全社員の領収書一覧 | main |
+| GET | `/admin/receipts/{receipt}` | `admin.receipts.show` | 領収書詳細 | main |
+| GET | `/admin/receipts/{receipt}/image` | `admin.receipts.image` | 領収書画像 | main |
+| POST | `/admin/receipts/{receipt}/approve` | `admin.receipts.approve` | 承認 | main |
+| POST | `/admin/receipts/{receipt}/reject` | `admin.receipts.reject` | 却下 | main |
 
 ## 共通ヘッダーの接続
 

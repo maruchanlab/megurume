@@ -70,6 +70,17 @@ class SampleDataCommandTest extends TestCase
         $this->assertTrue(Hash::check('changed-app-password', $renamed->fresh()->password));
     }
 
+    public function test_demo_recommendations_point_to_eligible_restaurants_and_use_the_japan_date(): void
+    {
+        $this->travelTo('2026-12-02 15:00:00');
+        $this->artisan('sample:setup', ['--pattern' => 'demo', '--restaurants' => 8])->assertSuccessful();
+
+        $recommendations = DB::table('daily_recommendations')->join('restaurants', 'restaurants.id', '=', 'daily_recommendations.restaurant_id');
+        $this->assertGreaterThan(0, $recommendations->count());
+        $this->assertSame(0, (clone $recommendations)->where('restaurants.is_healthy_lunch_eligible', false)->count());
+        $this->assertSame(['2026-12-03'], $recommendations->distinct()->pluck('recommendation_date')->all());
+    }
+
     public function test_system_test_pattern_uses_the_fixed_accounts_restaurants_and_genres(): void
     {
         $this->artisan('sample:setup')->assertSuccessful();

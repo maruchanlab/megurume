@@ -51,4 +51,9 @@ class RestaurantIndexRequest extends FormRequest
             'sort' => '並び替え',
         ];
     }
+
+    public function messages(): array
+    {
+        return ['price_to.gte' => '価格帯の上限は下限以上にしてください。'];
+    }
 }

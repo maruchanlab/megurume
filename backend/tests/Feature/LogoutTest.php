@@ -22,6 +22,7 @@ class LogoutTest extends TestCase
 
         $this->followingRedirects()->get(route('home'))
             ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
             ->assertSee('aria-label="メグルメのホーム"', false)
             ->assertSee('マイページ')
             ->assertSee('領収書提出一覧')
@@ -61,9 +62,10 @@ class LogoutTest extends TestCase
             'is_initial_setup_completed' => true,
         ]);
 
-        $this->actingAs($user)->get(route('home'))
+        $this->actingAs($user)->followingRedirects()->get(route('home'))
             ->assertOk()
-            ->assertSee('管理者ホーム：ログイン成功')
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertSee('管理者ホーム')
             ->assertSee('ユーザー一覧')
             ->assertSee('領収書提出一覧')
             ->assertDontSee('マイページ')

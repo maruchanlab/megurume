@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\PasswordResetService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -85,6 +86,22 @@ class PasswordResetTest extends TestCase
         $this->assertSame($expired->password, $expired->fresh()->password);
         $this->assertSame(5, $expired->fresh()->failed_login_attempts);
         $this->assertSame($deleted->password, User::withTrashed()->findOrFail($deleted->id)->password);
+    }
+
+    public function test_password_reset_ends_a_session_from_before_the_reset(): void
+    {
+        $employee = User::factory()->create(['password' => 'old-password', 'is_initial_setup_completed' => true]);
+        $this->post(route('login.store'), ['employee_id' => $employee->employee_id, 'password' => 'old-password'])
+            ->assertRedirect(route('home'));
+        $this->assertAuthenticatedAs($employee);
+
+        $link = $this->issueLink($employee);
+        $this->assertTrue(app(PasswordResetService::class)->reset(basename($link), 'new-password'));
+
+        // 次のリクエストで、セッションから現在のユーザーを読み込み直す。
+        Auth::forgetGuards();
+        $this->get(route('profile.show'))->assertRedirect(route('login'));
+        $this->assertGuest();
     }
 
     public function test_cancelled_delivery_discards_the_token_after_the_issuance_transaction_ends(): void

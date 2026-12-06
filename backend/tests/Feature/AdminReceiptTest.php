@@ -103,7 +103,7 @@ class AdminReceiptTest extends TestCase
 
     public function test_index_shows_a_message_when_there_is_no_receipt(): void
     {
-        $this->actingAs($this->admin())->get(route('home'))
+        $this->actingAs($this->admin())->followingRedirects()->get(route('home'))
             ->assertOk()->assertSee('href="'.route('admin.receipts.index').'"', false);
 
         $this->get(route('admin.receipts.index'))

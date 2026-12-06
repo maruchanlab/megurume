@@ -36,6 +36,22 @@ class RestaurantIndexTest extends TestCase
         $this->actingAs($admin)->get(route('restaurants.index'))->assertRedirect(route('home'));
     }
 
+    public function test_admin_home_lists_and_searches_restaurants_without_employee_actions(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        Restaurant::factory()->create(['name' => '港町の食堂']);
+        Restaurant::factory()->create(['name' => '山の食堂']);
+
+        $this->actingAs($admin)->get(route('home'))->assertRedirect(route('admin.restaurants.index'));
+        $this->get(route('admin.restaurants.index', ['keyword' => '港町']))
+            ->assertOk()
+            ->assertSee('港町の食堂')
+            ->assertDontSee('山の食堂')
+            ->assertSee(route('admin.receipts.index'))
+            ->assertDontSee(route('restaurants.create'));
+        $this->actingAs($this->employee)->get(route('admin.restaurants.index'))->assertRedirect(route('home'));
+    }
+
     public function test_employee_before_initial_setup_is_redirected_to_setup(): void
     {
         $user = User::factory()->create(['is_initial_setup_completed' => false]);
@@ -375,6 +391,21 @@ class RestaurantIndexTest extends TestCase
         $restaurants->first()->delete();
 
         $this->assertCount(2, DailyRecommendation::todayFor($this->employee));
+    }
+
+    public function test_recommendations_keep_valid_slots_and_replace_a_store_that_lost_eligibility(): void
+    {
+        Restaurant::factory()->healthyLunch()->count(4)->create();
+        $original = DailyRecommendation::todayFor($this->employee);
+        $removed = $original->first();
+        $removed->restaurant->update(['is_healthy_lunch_eligible' => false]);
+
+        $updated = DailyRecommendation::todayFor($this->employee);
+
+        $this->assertCount(3, $updated);
+        $this->assertSame([1, 2, 3], $updated->pluck('display_order')->all());
+        $this->assertNotContains($removed->restaurant_id, $updated->pluck('restaurant_id')->all());
+        $this->assertSame($original->pluck('restaurant_id')->slice(1)->all(), $updated->pluck('restaurant_id')->slice(1)->all());
     }
 
     public function test_no_recommendation_section_without_healthy_lunch_restaurants(): void

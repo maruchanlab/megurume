@@ -1,10 +1,5 @@
-
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-    <meta charset="UTF-8">
-    <title>店舗情報登録</title>
-
+<x-layouts.app title="店舗情報登録">
+    @push('styles')
     <style>
         .modal {
             position: fixed;
@@ -147,15 +142,21 @@
             margin-top: 10px;
         }
     </style>
-</head>
+    @endpush
 
-<body>
-    <h1>店舗情報登録</h1>
+    <main class="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
+    <h1 class="mb-5 border-b border-stone-300 pb-4 text-2xl font-semibold">店舗情報登録</h1>
 
     <form
+        id="restaurant-create"
         method="POST"
         action="{{ route('restaurants.store') }}"
         enctype="multipart/form-data"
+        class="space-y-5 rounded-md border border-stone-300 bg-white p-5
+            [&_input:not([type=hidden]):not([type=file])]:rounded-md
+            [&_input:not([type=hidden]):not([type=file])]:border
+            [&_input:not([type=hidden]):not([type=file])]:border-stone-400
+            [&_input:not([type=hidden]):not([type=file])]:p-1.5"
     >
         @csrf
 
@@ -384,6 +385,17 @@
             <a href="{{ route('home') }}">キャンセル</a>
         </div>
 
+        <dialog id="restaurant-confirmation" aria-labelledby="restaurant-confirmation-title" class="m-auto w-[min(28rem,90vw)] rounded-xl border border-stone-200 bg-white p-6 shadow-xl backdrop:bg-stone-950/50">
+            <div class="flex items-start justify-between gap-4">
+                <h2 id="restaurant-confirmation-title" class="text-lg font-semibold">店舗情報を登録しますか？</h2>
+                <button type="button" data-close-confirmation aria-label="閉じる" class="cursor-pointer text-xl">×</button>
+            </div>
+            <div class="mt-5 flex justify-end gap-3">
+                <x-ui.button variant="secondary" data-close-confirmation>キャンセル</x-ui.button>
+                <x-ui.button type="submit" id="restaurant-confirm-submit">登録する</x-ui.button>
+            </div>
+        </dialog>
+
         <!-- 写真確認ポップアップ -->
         <div id="photoModal" class="modal" hidden>
             <div class="modal-content">
@@ -427,7 +439,9 @@
         </div>
 
     </form>
+    </main>
 
+    @push('scripts')
     <script>
         const storeInput = document.getElementById('store_image');
         const foodInput = document.getElementById('food_images');
@@ -733,17 +747,27 @@
             updateSelectedGenres();
         }
 
-        // ジャンル未選択での送信を防ぐ
-        document.querySelector('form').addEventListener('submit', function(event) {
+        const confirmation = document.getElementById('restaurant-confirmation');
+        const confirmSubmit = document.getElementById('restaurant-confirm-submit');
+        confirmation.querySelectorAll('[data-close-confirmation]').forEach((button) => {
+            button.addEventListener('click', () => confirmation.close());
+        });
+
+        document.getElementById('restaurant-create').addEventListener('submit', function(event) {
             if (selectedGenreIds.length === 0) {
                 event.preventDefault();
                 document.getElementById('genreError').textContent =
                     'ジャンルを1つ以上選択してください。';
+                return;
+            }
+
+            if (event.submitter !== confirmSubmit) {
+                event.preventDefault();
+                confirmation.showModal();
             }
         });
 
         initializeGenres();
     </script>
-
-</body>
-</html>
+    @endpush
+</x-layouts.app>

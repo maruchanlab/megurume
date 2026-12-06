@@ -9,6 +9,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RestaurantController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureEmployee;
+use App\Http\Middleware\EnsureInitialSetupCompleted;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -28,7 +29,7 @@ Route::middleware('throttle:12,1')->group(function () {
 });
 
 // ログインした人だけが利用できるURL
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'auth.session', 'cache.headers:private;no_store'])->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])
         ->name('logout');
 
@@ -40,18 +41,10 @@ Route::middleware('auth')->group(function () {
             return redirect()->route('initial-setup');
         }
 
-        if ($user->role === 'employee') {
-            // 店舗登録の完了通知を、転送先の一覧で表示する。
-            $request->session()->keep(['success']);
+        // 店舗登録の完了通知を、転送先の一覧で表示する。
+        $request->session()->keep(['success']);
 
-            return redirect()->route('restaurants.index');
-        }
-
-        // 管理者ホームができるまでの確認用表示
-        return view('auth.status', [
-            'message' => '管理者ホーム：ログイン成功',
-            'user' => $user,
-        ]);
+        return redirect()->route($user->role === 'employee' ? 'restaurants.index' : 'admin.restaurants.index');
     })->name('home');
 
     Route::get('/initial-setup', [InitialSetupController::class, 'edit'])
@@ -61,10 +54,12 @@ Route::middleware('auth')->group(function () {
         ->name('initial-setup.update');
 
     // 店舗登録画面
-    Route::get('/restaurants/create', [RestaurantController::class, 'create'])
-        ->name('restaurants.create');
-    Route::post('/restaurants', [RestaurantController::class, 'store'])
-        ->name('restaurants.store');
+    Route::middleware(EnsureInitialSetupCompleted::class)->group(function () {
+        Route::get('/restaurants/create', [RestaurantController::class, 'create'])
+            ->name('restaurants.create');
+        Route::post('/restaurants', [RestaurantController::class, 'store'])
+            ->name('restaurants.store');
+    });
     Route::middleware(EnsureEmployee::class)->group(function () {
         Route::controller(EmployeeReceiptController::class)->prefix('receipts')->name('receipts.')->group(function () {
             Route::get('/', 'index')->name('index');
@@ -80,6 +75,7 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware(EnsureAdmin::class)->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/restaurants', [RestaurantController::class, 'index'])->name('restaurants.index');
         Route::get('/receipts', [AdminReceiptController::class, 'index'])->name('receipts.index');
         Route::get('/receipts/{receipt}', [AdminReceiptController::class, 'show'])
             ->whereNumber('receipt')->name('receipts.show');
