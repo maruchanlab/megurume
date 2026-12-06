@@ -40,13 +40,13 @@
 
 | メソッド | URL | ルート名 | 対象 | 状況 |
 | --- | --- | --- | --- | --- |
-| GET | `/receipts` | `receipts.index` | 本人の提出一覧 | 案 |
-| GET | `/receipts/create` | `receipts.create` | 提出フォーム | 案 |
-| POST | `/receipts` | `receipts.store` | 新規提出 | 案 |
-| GET | `/receipts/{receipt}` | `receipts.show` | 本人の提出詳細 | 案 |
-| GET | `/receipts/{receipt}/image` | `receipts.image` | 本人の領収書画像 | 案 |
+| GET | `/receipts` | `receipts.index` | 本人の提出一覧 | 実装済み |
+| GET | `/receipts/create` | `receipts.create` | 提出フォーム | 実装済み |
+| POST | `/receipts` | `receipts.store` | 新規提出 | 実装済み |
+| GET | `/receipts/{receipt}` | `receipts.show` | 本人の提出詳細 | 実装済み |
+| GET | `/receipts/{receipt}/image` | `receipts.image` | 本人の領収書画像 | 実装済み |
 
-店舗詳細から提出フォームを開く場合は、店舗を初期選択するため `/receipts/create?restaurant_id=…` を使う案です。提出時にも店舗が健康ランチ対象かを確認します。
+店舗詳細から提出フォームを開く場合は、店舗を初期選択するため `/receipts/create?restaurant_id=…` を使います。提出時にも店舗が健康ランチ対象かを確認します。
 
 ## 管理者
 
