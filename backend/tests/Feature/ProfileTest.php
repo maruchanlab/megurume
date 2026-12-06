@@ -19,7 +19,7 @@ class ProfileTest extends TestCase
         $oldHash = $employee->password;
         Password::broker()->createToken($employee);
 
-        $this->actingAs($employee)->get(route('home'))
+        $this->actingAs($employee)->followingRedirects()->get(route('home'))
             ->assertSee('href="'.route('profile.show').'"', false);
         $this->get(route('profile.show'))->assertOk()
             ->assertSee('更新前の氏名')
