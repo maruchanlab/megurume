@@ -7,8 +7,8 @@ use App\Http\Requests\UpdateReviewRequest;
 use App\Models\Restaurant;
 use App\Models\Review;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ReviewController extends Controller
 {
@@ -56,7 +56,8 @@ class ReviewController extends Controller
 
         return redirect()->route('restaurants.show', $restaurant);
     }
-        public function update(
+
+    public function update(
         UpdateReviewRequest $request,
         Restaurant $restaurant,
         Review $review
@@ -69,7 +70,8 @@ class ReviewController extends Controller
 
         return redirect()->route('restaurants.show', $restaurant);
     }
-        public function destroy(
+
+    public function destroy(
         Request $request,
         Restaurant $restaurant,
         Review $review

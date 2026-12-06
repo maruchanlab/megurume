@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Restaurant;
-use Illuminate\Http\Request;
 use App\Models\Genre;
+use App\Models\Restaurant;
 use App\Models\Review;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class RestaurantDetailController extends Controller
