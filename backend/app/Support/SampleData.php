@@ -189,15 +189,7 @@ class SampleData
         $genres = DB::table('genres')->pluck('id', 'display_order');
         $assetDirectory = database_path('seeders/assets/system-test');
         $photoNames = require $assetDirectory.'/restaurant-photos.php';
-        $images = [];
-        foreach (array_unique(array_merge(...array_values($photoNames))) as $filename) {
-            $source = new File($assetDirectory.'/'.$filename);
-            $path = Storage::disk('public')->putFileAs($directory, $source, $filename);
-            if ($path === false) {
-                throw new RuntimeException('システムテスト用の写真を保存できませんでした。'.$filename);
-            }
-            $images[$filename] = $path;
-        }
+        $publicDisk = Storage::disk('public');
 
         $restaurants = [
             ['からから', '木曜日', 1000, '11-23', [1, 2, 8]],
@@ -228,8 +220,15 @@ class SampleData
                 'updated_at' => $date,
             ];
 
+            // 同じ素材でも、ほかの店舗で差し替え・削除したときに影響しないよう別パスで保存する。
+            $restaurantDirectory = $directory.'/'.sprintf('restaurant-%02d', $index + 1);
             foreach ($photoNames[$name] as $slot => $filename) {
-                $row[$photoColumns[$slot]] = $images[$filename];
+                $source = new File($assetDirectory.'/'.$filename);
+                $path = $publicDisk->putFileAs($restaurantDirectory, $source, $filename);
+                if ($path === false) {
+                    throw new RuntimeException('システムテスト用の写真を保存できませんでした。'.$filename);
+                }
+                $row[$photoColumns[$slot]] = $path;
             }
 
             foreach ($genreNumbers as $slot => $number) {

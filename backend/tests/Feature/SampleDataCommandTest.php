@@ -86,8 +86,10 @@ class SampleDataCommandTest extends TestCase
         $this->assertSame(0, DB::table('restaurants')->whereNotNull('phone_number')->count());
         $this->assertSame(0, DB::table('restaurants')->whereNotNull('deleted_at')->count());
         $this->assertSame(0, DB::table('restaurants')->where('is_healthy_lunch_eligible', true)->count());
-        $this->assertSame(10, DB::table('restaurants')->distinct()->count('food_image_1'));
-        $this->assertSame(4, DB::table('restaurants')->distinct()->count('store_image'));
+        $photos = DB::table('restaurants')->get(['store_image', 'food_image_1', 'food_image_2', 'food_image_3']);
+        $this->assertCount(10, $photos->pluck('food_image_1')->map(fn (string $path) => basename($path))->unique());
+        $this->assertCount(4, $photos->pluck('store_image')->map(fn (string $path) => basename($path))->unique());
+        $this->assertCount(40, $photos->flatMap(fn (object $row) => array_values((array) $row))->unique());
         $this->assertDatabaseHas('users', ['employee_id' => 'admin', 'username' => 'かんり', 'phone_number' => null]);
         $this->assertEquals(['shain1', 'shain5'], User::where('is_initial_setup_completed', false)
             ->orderBy('employee_id')->pluck('employee_id')->all());
@@ -118,6 +120,11 @@ class SampleDataCommandTest extends TestCase
         }
         $this->assertNull($restaurant->food_image_4);
         $this->assertNull($restaurant->food_image_5);
+
+        $sameSourcePhoto = DB::table('restaurants')->where('name', 'からから')->value('store_image');
+        $this->assertSame(basename($restaurant->store_image), basename($sameSourcePhoto));
+        Storage::disk('public')->delete($sameSourcePhoto);
+        Storage::disk('public')->assertExists($restaurant->store_image);
 
         $admin = User::where('employee_id', 'admin')->firstOrFail();
         $admin->update(['full_name' => '変更した管理者', 'password' => 'changed-password']);
