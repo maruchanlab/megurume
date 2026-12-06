@@ -98,12 +98,19 @@
 
             <p>店休日：{{ $restaurant->closed_days ?? '未設定' }}</p>
 
-            <p>
-                価格帯：
-                {{ $restaurant->price_min ?? '未設定' }}
-                ～
-                {{ $restaurant->price_max ?? '未設定' }} 円
-            </p>
+                       @php
+                $min = $restaurant->price_min;
+                $max = $restaurant->price_max;
+
+                $price = match (true) {
+                    $min !== null && $max !== null => '¥'.number_format($min).'〜¥'.number_format($max),
+                    $min !== null => '¥'.number_format($min).'〜',
+                    $max !== null => '〜¥'.number_format($max),
+                    default => '未設定',
+                };
+            @endphp
+
+            <p>価格帯：{{ $price }}</p>
             <p>ジャンル：{{ $genres->implode('、') }}</p>
 
             <p>
@@ -215,6 +222,12 @@
             @include('restaurants.review-create-modal')
 
             @else
+
+            @if ($errors->getBag('reviewCreate')->any())
+                <p role="alert" class="mb-4 text-sm text-red-600">
+                    この店舗には既に口コミを登録しています。
+                </p>
+            @endif
 
             <x-ui.button id="open-review-edit" class="mb-4">
                 口コミ編集

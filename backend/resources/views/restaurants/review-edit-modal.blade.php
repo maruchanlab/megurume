@@ -42,7 +42,7 @@
                         value="{{ $i }}"
                         class="sr-only peer"
                         aria-label="星{{ $i }}個"
-                        @checked((int) old('rating', $myReview->rating) === $i)>
+                        @checked((int) ($errors->getBag('reviewUpdate')->any() ? old('rating', $myReview->rating) : $myReview->rating) === $i)>
 
                     <span data-rating="{{ $i }}"
                         class="text-3xl text-amber-500 peer-focus-visible:outline">
@@ -73,7 +73,7 @@
                 name="comment"
                 rows="5"
                 maxlength="500"
-                class="mt-2 w-full rounded-md border border-stone-300 p-3">{{ old('comment', $myReview->comment) }}</textarea>
+                class="mt-2 w-full rounded-md border border-stone-300 p-3">{{ $errors->getBag('reviewUpdate')->any() ? old('comment', $myReview->comment) : $myReview->comment }}</textarea>
 
             @error('comment', 'reviewUpdate')
             <p class="text-sm text-red-600">

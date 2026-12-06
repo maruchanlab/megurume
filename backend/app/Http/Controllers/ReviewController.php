@@ -50,8 +50,7 @@ class ReviewController extends Controller
                 ->route('restaurants.show', $restaurant)
                 ->withErrors([
                     'rating' => 'この店舗には既に口コミを登録しています。',
-                ], 'reviewCreate')
-                ->withInput();
+                ], 'reviewCreate');
         }
 
         return redirect()->route('restaurants.show', $restaurant);
