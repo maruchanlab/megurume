@@ -13,11 +13,33 @@
             店舗情報詳細画面
         </h1>
 
-        {{-- 店舗名 --}}
+        {{-- 店舗名・店舗編集ボタン --}}
+
         <div class="flex items-center justify-between mb-4">
             <h2 class="text-xl font-bold">
                 {{ $restaurant->name }}
             </h2>
+
+            @if (auth()->user()->role === 'admin'
+            || (int) $restaurant->created_by === (int) auth()->id())
+
+            @if (\Illuminate\Support\Facades\Route::has('restaurants.edit'))
+
+            <x-ui.button
+                :href="route('restaurants.edit', $restaurant)"
+                variant="secondary">
+                店舗編集
+            </x-ui.button>
+
+            @else
+
+            <x-ui.button variant="secondary" disabled>
+                店舗編集
+            </x-ui.button>
+
+            @endif
+
+            @endif
         </div>
 
 
@@ -112,7 +134,7 @@
 
             @if (auth()->user()->role === 'employee')
 
-            <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
 
                 @if ($isFavorite)
 
@@ -146,6 +168,26 @@
                 @endif
 
                 <p>登録人数：{{ $favoriteCount }}人</p>
+                {{-- 領収書提出ボタン --}}
+                @if ($restaurant->is_healthy_lunch_eligible)
+
+                @if (\Illuminate\Support\Facades\Route::has('receipts.create'))
+
+                <x-ui.button
+                    class="ml-auto"
+                    :href="route('receipts.create', ['restaurant_id' => $restaurant->id])">
+                    領収書提出
+                </x-ui.button>
+
+                @else
+
+                <x-ui.button class="ml-auto" disabled>
+                    領収書提出
+                </x-ui.button>
+
+                @endif
+
+                @endif
 
             </div>
 
@@ -162,14 +204,68 @@
                 口コミ
             </h2>
 
+            @if (auth()->user()->role === 'employee')
+
+            @if ($myReview === null)
+
+            <x-ui.button id="open-review-create" class="mb-4">
+                口コミ登録
+            </x-ui.button>
+
+            @include('restaurants.review-create-modal')
+
+            @else
+
+            <x-ui.button id="open-review-edit" class="mb-4">
+                口コミ編集
+            </x-ui.button>
+
+            @include('restaurants.review-edit-modal')
+
+            @endif
+
+            @endif
+
             @forelse ($reviews as $review)
 
             <div class="border border-stone-200 rounded-lg p-4 mb-3">
 
-                <p>
-                    口コミ内容：{{ $review->comment }}
+                {{-- ユーザー名 --}}
+                <p class="font-bold">
+                    @if (!$review->user || $review->user->trashed())
+                    削除済みユーザー
+                    @else
+                    {{ $review->user->username ?? 'ユーザー名未設定' }}
+                    @endif
                 </p>
 
+                {{-- 星評価 --}}
+                <p class="text-amber-500">
+                    @for ($i = 1; $i <= 5; $i++)
+                        {{ $i <= $review->rating ? '★' : '☆' }}
+                        @endfor
+                        </p>
+
+                        {{-- 口コミ内容 --}}
+                        <p class="mt-2 whitespace-pre-wrap break-words">{{ $review->comment }}</p>
+                        {{-- 管理者用口コミ削除ボタン --}}
+                        @if (auth()->user()->role === 'admin')
+
+                        <div class="flex justify-end mt-3">
+
+                            <x-ui.button type="button"
+                                variant="danger"
+                                data-review-delete-open="review-delete-modal-{{ $review->id }}">
+                                削除
+                            </x-ui.button>
+
+                        </div>
+
+                        @include('restaurants.review-delete-modal', [
+                        'deleteReview' => $review
+                        ])
+
+                        @endif
             </div>
 
             @empty

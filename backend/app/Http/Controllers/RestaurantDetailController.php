@@ -50,10 +50,16 @@ class RestaurantDetailController extends Controller
         $averageRating = Review::where('restaurant_id', $restaurant->id)
             ->avg('rating');
 
-        // 対象店舗の口コミを10件ずつ取得
-        $reviews = Review::where('restaurant_id', $restaurant->id)
+        // 対象店舗の口コミと投稿者情報を10件ずつ取得
+        $reviews = Review::with('user')
+            ->where('restaurant_id', $restaurant->id)
             ->orderBy('id')
             ->paginate(10);
+
+        // 自分が登録した口コミを取得
+        $myReview = Review::where('restaurant_id', $restaurant->id)
+            ->where('user_id', $user->id)
+            ->first();
 
         // お気に入り登録状態
         $isFavorite = DB::table('favorites')
@@ -72,6 +78,7 @@ class RestaurantDetailController extends Controller
             'foodImages' => $foodImages,
             'averageRating' => $averageRating,
             'reviews' => $reviews,
+            'myReview' => $myReview,
             'isFavorite' => $isFavorite,
             'favoriteCount' => $favoriteCount,
         ]);

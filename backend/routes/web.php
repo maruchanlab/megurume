@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\RestaurantDetailController;
 use App\Http\Controllers\FavoriteController;
+use App\Http\Controllers\ReviewController;
 
 // ログイン画面
 Route::view('/login', 'auth.login')->name('login');
@@ -63,4 +64,41 @@ Route::middleware('auth')->group(function () {
         Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     });
+        // 店舗詳細画面
+    Route::get('/restaurants/{restaurant}',
+        [RestaurantDetailController::class, 'show'])
+        ->whereNumber('restaurant')
+        ->name('restaurants.show');
+
+    // お気に入り登録
+    Route::post('/restaurants/{restaurant}/favorite',
+        [FavoriteController::class, 'store'])
+        ->whereNumber('restaurant')
+        ->name('restaurants.favorite.store');
+
+    // お気に入り解除
+    Route::delete('/restaurants/{restaurant}/favorite',
+        [FavoriteController::class, 'destroy'])
+        ->whereNumber('restaurant')
+        ->name('restaurants.favorite.destroy');
+
+            // 口コミ登録
+    Route::post('/restaurants/{restaurant}/reviews',
+        [ReviewController::class, 'store'])
+        ->whereNumber('restaurant')
+        ->name('restaurants.reviews.store');
+
+            // 口コミ編集
+    Route::patch('/restaurants/{restaurant}/reviews/{review}',
+        [ReviewController::class, 'update'])
+        ->whereNumber('restaurant')
+        ->whereNumber('review')
+        ->name('restaurants.reviews.update');
+
+            // 口コミ削除
+    Route::delete('/restaurants/{restaurant}/reviews/{review}',
+        [ReviewController::class, 'destroy'])
+        ->whereNumber('restaurant')
+        ->whereNumber('review')
+        ->name('restaurants.reviews.destroy');
 });
