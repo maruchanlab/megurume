@@ -9,13 +9,14 @@ use RuntimeException;
 
 class AdminSeeder extends Seeder
 {
-    public function run(): void
+    /** @param array{username?: string, full_name?: string, full_name_kana?: string, phone_number?: string|null} $initialProfile */
+    public function run(array $initialProfile = []): void
     {
         if (! app()->environment(['local', 'testing'])) {
             throw new RuntimeException('開発用管理者はlocal・testing環境でのみ準備できます。');
         }
 
-        DB::transaction(function () {
+        DB::transaction(function () use ($initialProfile) {
             $admin = DB::table('users')->where('employee_id', 'admin')->first();
             if (! $admin) {
                 $legacy = DB::table('users')->where('employee_id', 'kanri1')
@@ -44,8 +45,12 @@ class AdminSeeder extends Seeder
             }
 
             DB::table('users')->insert([
-                'employee_id' => 'admin', 'username' => '管理者', 'full_name' => '管理者 テスト',
-                'full_name_kana' => 'カンリシャテスト', 'phone_number' => '000-0000-0001',
+                'employee_id' => 'admin',
+                'username' => '管理者',
+                'full_name' => '管理者 テスト',
+                'full_name_kana' => 'カンリシャテスト',
+                'phone_number' => '000-0000-0001',
+                ...$initialProfile,
                 'email' => 'test03@maruchan.dev', 'password' => Hash::make('megurume-admin-!'),
                 'role' => 'admin', 'failed_login_attempts' => 0,
                 'is_initial_setup_completed' => true, 'created_at' => now(), 'updated_at' => now(),

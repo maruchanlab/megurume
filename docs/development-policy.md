@@ -109,19 +109,20 @@ php artisan migrate
 php artisan migrate:status
 ```
 
-テストデータが必要になった人だけ、自分の開発環境で投入します。次のどちらかを、必要に応じて実行します。
+テストデータが必要になった人だけ、自分の開発環境で投入します。
 
 ```bash
-# ユーザー・店舗・ジャンルのテストデータ
-php artisan db:seed --class=SystemTestSeeder
+# システムテストの固定データ
+php artisan sample:setup
+
+# 領収書・口コミなどの状態確認用データを用意
+php artisan sample:setup --pattern=demo
 
 # ジャンルだけ
 php artisan db:seed --class=GenreSeeder
 ```
 
-各種状態をまとめて用意するときは `php artisan sample:setup` を使います。パターン・件数指定は[サンプルデータの手順](sample-data.md)を参照してください。
-
-サンプルを最初から作り直す場合は `php artisan sample:setup --reset --yes`、管理者だけ残してリセットする場合は `php artisan sample:reset --yes` を使います。**どちらも管理者adminを残し、ほかの業務データは手入力分も含めて物理削除します。** テーブルとMigration履歴は残します。
+パターンごとのアカウント・件数・作り直し方は[サンプルデータの手順](sample-data.md)を参照してください。作り直しには `php artisan sample:setup --reset`、管理者だけを残すには `php artisan sample:reset` を使います。**どちらも管理者adminを残し、ほかの業務データは手入力分も含めて物理削除します。** テーブルとMigration履歴は残します。
 
 通常のphp artisan db:seedでは、管理者adminだけを準備します。テストデータの内容は[README](../README.md)を確認してください。Seederの再実行は、変更済みデータを初期状態へ戻す操作ではありません。
 

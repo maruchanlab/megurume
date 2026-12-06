@@ -2,12 +2,22 @@
 
 namespace App\Models;
 
+use Database\Factories\RestaurantFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Restaurant extends Model
 {
-    use SoftDeletes;
+    /** @use HasFactory<RestaurantFactory> */
+    use HasFactory, SoftDeletes;
+
+    public const MAX_GENRES = 5;
+
+    public const PRICE_OPTIONS = [500, 1000, 1500, 2000, 2500, 3000, 4000, 5000];
+
+    public const PER_PAGE = 30;
 
     /**
      * 一括代入を許可するカラム
@@ -47,4 +57,24 @@ class Restaurant extends Model
         'genre_id_5' => 'integer',
         'created_by' => 'integer',
     ];
+
+    /** @return HasMany<Review, $this> */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    /** @return list<int> */
+    public function genreIds(): array
+    {
+        $genres = [];
+        for ($slot = 1; $slot <= self::MAX_GENRES; $slot++) {
+            $id = $this->{"genre_id_{$slot}"};
+            if ($id !== null) {
+                $genres[] = $id;
+            }
+        }
+
+        return $genres;
+    }
 }

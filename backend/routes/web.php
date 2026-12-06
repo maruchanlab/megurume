@@ -37,11 +37,16 @@ Route::middleware('auth')->group(function () {
             return redirect()->route('initial-setup');
         }
 
-        // ホーム画面ができるまでの確認用表示
+        if ($user->role === 'employee') {
+            // 店舗登録の完了通知を、転送先の一覧で表示する。
+            $request->session()->keep(['success']);
+
+            return redirect()->route('restaurants.index');
+        }
+
+        // 管理者ホームができるまでの確認用表示
         return view('auth.status', [
-            'message' => $user->role === 'admin'
-                ? '管理者ホーム：ログイン成功'
-                : '社員ホーム：ログイン成功',
+            'message' => '管理者ホーム：ログイン成功',
             'user' => $user,
         ]);
     })->name('home');
@@ -68,6 +73,8 @@ Route::middleware('auth')->group(function () {
             ->name('restaurants.create');
         Route::post('/restaurants', [RestaurantController::class, 'store'])
             ->name('restaurants.store');
+
+        Route::get('/restaurants', [RestaurantController::class, 'index'])->name('restaurants.index');
         Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     });
