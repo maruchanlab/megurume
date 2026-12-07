@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 
 /**
- * 管理者側のユーザー管理：一覧・登録・参照・編集。
+ * 管理者側のユーザー管理：一覧・登録・参照・編集・削除。
  */
 class UserController extends Controller
 {
@@ -118,5 +118,30 @@ class UserController extends Controller
 
         return redirect()->route('admin.users.show', $user)
             ->with('status', 'ユーザー情報を更新しました。');
+    }
+
+    /**
+     * ユーザーを論理削除する。登録済みの店舗・口コミ・領収書は残す。
+     */
+    public function destroy(User $user): RedirectResponse
+    {
+        DB::transaction(function () use ($user): void {
+            $target = User::query()->whereKey($user->getKey())->lockForUpdate()->first();
+
+            // 同時に削除された場合は、そのまま一覧へ戻る
+            if ($target === null) {
+                return;
+            }
+
+            abort_unless($target->role === 'employee', 404);
+
+            // 削除後に再設定リンクからパスワードを変えられないよう、発行済みのリンクを無効にする
+            Password::broker()->deleteToken($target);
+            $target->delete();
+        });
+
+        // 削除したユーザーは論理削除で認証の対象外になるため、次の操作でログアウト状態になる
+        return redirect()->route('admin.users.index')
+            ->with('status', "{$user->full_name}さんを削除しました。");
     }
 }

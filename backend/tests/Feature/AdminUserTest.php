@@ -2,9 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\Receipt;
+use App\Models\Restaurant;
+use App\Models\Review;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
@@ -403,5 +407,159 @@ class AdminUserTest extends TestCase
         $this->actingAs($this->admin())->patch(route('admin.users.update', $user), $this->updateInput());
 
         $this->assertSame(0, DB::table('password_reset_tokens')->where('email', 'before@example.com')->count());
+    }
+
+    // ---- 削除 ----
+
+    public function test_admin_deletes_an_employee_and_keeps_their_records(): void
+    {
+        $user = $this->employee(['employee_id' => 'S0001', 'full_name' => '削除 太郎']);
+        $restaurant = Restaurant::factory()->create(['created_by' => $user->id]);
+        $review = Review::factory()->create(['user_id' => $user->id, 'restaurant_id' => $restaurant->id]);
+        $receipt = Receipt::factory()->create(['user_id' => $user->id]);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->delete(route('admin.users.destroy', $user))
+            ->assertRedirect(route('admin.users.index'))
+            ->assertSessionHas('status', '削除 太郎さんを削除しました。');
+
+        // 論理削除なので、行は残り、一覧からは消える
+        $this->assertSoftDeleted($user);
+        $this->actingAs($admin)->get(route('admin.users.index'))->assertDontSee('S0001');
+
+        // 登録済みの店舗情報・口コミ・領収書は削除しない
+        $this->assertNotSoftDeleted($restaurant);
+        $this->assertNotSoftDeleted($review);
+        $this->assertModelExists($receipt);
+    }
+
+    public function test_list_and_show_pages_have_delete_and_reset_popups(): void
+    {
+        $user = $this->employee(['full_name' => '山田 太郎']);
+        $admin = $this->admin();
+
+        foreach ([route('admin.users.index'), route('admin.users.show', $user)] as $url) {
+            $this->actingAs($admin)->get($url)->assertOk()
+                ->assertSee('data-action="'.route('admin.users.destroy', $user).'"', false)
+                ->assertSee('data-action="'.route('admin.users.password-reset.store', $user).'"', false)
+                ->assertSee('data-name="山田 太郎"', false)
+                ->assertSee('id="user-delete"', false)
+                ->assertSee('id="user-password-reset"', false)
+                ->assertDontSee('準備中');
+        }
+    }
+
+    public function test_deleting_expires_the_reset_link(): void
+    {
+        $user = $this->employee(['email' => 'target@example.com']);
+        Password::broker()->createToken($user);
+
+        $this->actingAs($this->admin())->delete(route('admin.users.destroy', $user));
+
+        $this->assertSame(0, DB::table('password_reset_tokens')->where('email', 'target@example.com')->count());
+    }
+
+    public function test_deleted_employee_is_logged_out_on_the_next_request(): void
+    {
+        $user = $this->employee(['employee_id' => 'S0001', 'password' => Hash::make('secret-pass')]);
+        $this->post(route('login.store'), ['employee_id' => 'S0001', 'password' => 'secret-pass']);
+        $this->assertAuthenticatedAs($user);
+
+        // 管理者が削除する（本人のセッションはそのまま残っている状態）
+        $user->delete();
+        Auth::forgetGuards();
+
+        $this->get(route('home'))->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
+    public function test_admin_and_deleted_users_cannot_be_deleted(): void
+    {
+        $admin = $this->admin();
+        $otherAdmin = $this->admin();
+        $deleted = $this->employee();
+        $deleted->delete();
+
+        $this->actingAs($admin)->delete(route('admin.users.destroy', $otherAdmin))->assertNotFound();
+        $this->actingAs($admin)->delete(route('admin.users.destroy', $admin))->assertNotFound();
+        $this->actingAs($admin)->delete(route('admin.users.destroy', $deleted))->assertNotFound();
+
+        $this->assertNotSoftDeleted($otherAdmin);
+        $this->assertNotSoftDeleted($admin);
+    }
+
+    // ---- パスワード再設定メール ----
+
+    public function test_admin_sends_a_password_reset_mail_from_the_show_page(): void
+    {
+        $user = $this->employee(['full_name' => '山田 太郎', 'email' => 'yamada@example.com']);
+        $showUrl = route('admin.users.show', $user);
+
+        $this->actingAs($this->admin())->from($showUrl)->post(route('admin.users.password-reset.store', $user))
+            ->assertRedirect($showUrl)
+            ->assertSessionHas('status', '山田 太郎さんにパスワード再設定メールを送信しました。');
+
+        $mails = $this->sentMails();
+        $this->assertCount(1, $mails);
+        $this->assertSame('yamada@example.com', $mails[0]->getTo()[0]->getAddress());
+        $this->assertSame('メグルメのパスワード再設定', $mails[0]->getSubject());
+        $this->assertStringContainsString(url('/reset-password/'), $mails[0]->getHtmlBody());
+        $this->assertSame(1, DB::table('password_reset_tokens')->where('email', 'yamada@example.com')->count());
+    }
+
+    public function test_reset_mail_from_the_list_returns_to_the_same_list(): void
+    {
+        $user = $this->employee();
+        $listUrl = route('admin.users.index', ['keyword' => $user->employee_id, 'sort' => 'employee_id_desc']);
+
+        $this->actingAs($this->admin())->from($listUrl)->post(route('admin.users.password-reset.store', $user))
+            ->assertRedirect($listUrl)->assertSessionHas('status');
+    }
+
+    public function test_reset_mail_cannot_be_sent_again_right_away(): void
+    {
+        $user = $this->employee();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post(route('admin.users.password-reset.store', $user))->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post(route('admin.users.password-reset.store', $user))
+            ->assertSessionHasErrors('password_reset');
+
+        $this->assertCount(1, $this->sentMails());
+    }
+
+    public function test_reset_mail_failure_is_shown_and_leaves_no_link(): void
+    {
+        config(['mail.default' => 'log']);
+        $user = $this->employee(['email' => 'target@example.com']);
+
+        $this->actingAs($this->admin())->post(route('admin.users.password-reset.store', $user))
+            ->assertSessionHasErrors(['password_reset' => '再設定メールを送信できませんでした。メール設定を確認してください。']);
+
+        $this->assertSame(0, DB::table('password_reset_tokens')->where('email', 'target@example.com')->count());
+    }
+
+    public function test_reset_mail_is_only_for_existing_employees(): void
+    {
+        $admin = $this->admin();
+        $otherAdmin = $this->admin();
+        $deleted = $this->employee();
+        $deleted->delete();
+
+        $this->actingAs($admin)->post(route('admin.users.password-reset.store', $otherAdmin))->assertNotFound();
+        $this->actingAs($admin)->post(route('admin.users.password-reset.store', $deleted))->assertNotFound();
+        $this->assertCount(0, $this->sentMails());
+    }
+
+    public function test_employee_cannot_delete_users_or_send_reset_mails(): void
+    {
+        $target = $this->employee();
+        $employee = $this->employee();
+
+        $this->actingAs($employee)->delete(route('admin.users.destroy', $target))->assertRedirect(route('home'));
+        $this->actingAs($employee)->post(route('admin.users.password-reset.store', $target))->assertRedirect(route('home'));
+
+        $this->assertNotSoftDeleted($target);
+        $this->assertCount(0, $this->sentMails());
     }
 }

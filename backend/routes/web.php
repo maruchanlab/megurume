@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Admin\ReceiptController as AdminReceiptController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Admin\UserPasswordResetController as AdminUserPasswordResetController;
 use App\Http\Controllers\Auth\InitialSetupController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
@@ -15,7 +17,6 @@ use App\Http\Middleware\EnsureEmployee;
 use App\Http\Middleware\EnsureInitialSetupCompleted;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Admin\UserController as AdminUserController;
 
 // ログイン画面
 Route::view('/login', 'auth.login')->name('login');
@@ -103,6 +104,10 @@ Route::middleware(['auth', 'auth.session', 'cache.headers:private;no_store'])->g
             ->whereNumber('user')->name('users.show');
         Route::patch('/users/{user}', [AdminUserController::class, 'update'])
             ->whereNumber('user')->name('users.update');
+        Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])
+            ->whereNumber('user')->name('users.destroy');
+        Route::post('/users/{user}/password-reset', [AdminUserPasswordResetController::class, 'store'])
+            ->whereNumber('user')->name('users.password-reset.store');
 
         Route::get('/receipts', [AdminReceiptController::class, 'index'])->name('receipts.index');
         Route::get('/receipts/{receipt}', [AdminReceiptController::class, 'show'])

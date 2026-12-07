@@ -64,9 +64,13 @@
                                         {{-- 参照 --}}
                                         <x-ui.button variant="secondary" :href="route('admin.users.show', $user)" class="whitespace-nowrap">参照</x-ui.button>
 
-                                        {{-- 削除・パスワードリセット：確認ポップアップと一緒に、それぞれのPRで作ろうかな --}}
-                                        <x-ui.button variant="secondary" disabled title="準備中" class="whitespace-nowrap">削除</x-ui.button>
-                                        <x-ui.button variant="secondary" disabled title="準備中" class="whitespace-nowrap">パスワードリセット</x-ui.button>
+                                        {{-- 削除・パスワードリセット：確認ポップアップを開く --}}
+                                        <x-ui.button variant="secondary" class="whitespace-nowrap" aria-haspopup="dialog"
+                                            data-confirm="user-delete" :data-action="route('admin.users.destroy', $user)"
+                                            :data-name="$user->full_name">削除</x-ui.button>
+                                        <x-ui.button variant="secondary" class="whitespace-nowrap" aria-haspopup="dialog"
+                                            data-confirm="user-password-reset" :data-action="route('admin.users.password-reset.store', $user)"
+                                            :data-name="$user->full_name">パスワードリセット</x-ui.button>
                                     </div>
                                 </td>
                             </tr>
@@ -111,6 +115,8 @@
                 </div>
             </form>
         </dialog>
+
+        @include('admin.users.confirm-dialogs')
     </main>
 
     @push('scripts')

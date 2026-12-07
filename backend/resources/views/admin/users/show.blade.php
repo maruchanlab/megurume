@@ -21,6 +21,11 @@
             <x-ui.alert tone="success">{{ session('status') }}</x-ui.alert>
         @endif
 
+        {{-- パスワードリセットのエラー（編集の入力エラーはポップアップ内に表示する） --}}
+        @if ($errors->any())
+            <x-ui.alert tone="error">{{ implode(' ', $errors->all()) }}</x-ui.alert>
+        @endif
+
         <x-ui.panel>
             {{-- 参照のみ --}}
             <dl class="divide-y divide-stone-200">
@@ -35,9 +40,13 @@
             <div class="mt-5 flex flex-wrap gap-2">
                 {{-- ユーザー情報編集 --}}
                 <x-ui.button id="open-user-edit" aria-haspopup="dialog">ユーザー情報編集</x-ui.button>
-                {{-- パスワードリセット・ユーザー削除：確認ポップアップと一緒に、それぞれのPRで作る --}}
-                <x-ui.button variant="secondary" disabled title="準備中">パスワードリセット</x-ui.button>
-                <x-ui.button variant="secondary" disabled title="準備中">ユーザー削除</x-ui.button>
+                {{-- パスワードリセット・ユーザー削除：確認ポップアップを開く --}}
+                <x-ui.button variant="secondary" aria-haspopup="dialog" data-confirm="user-password-reset"
+                    :data-action="route('admin.users.password-reset.store', $user)"
+                    :data-name="$user->full_name">パスワードリセット</x-ui.button>
+                <x-ui.button variant="secondary" aria-haspopup="dialog" data-confirm="user-delete"
+                    :data-action="route('admin.users.destroy', $user)"
+                    :data-name="$user->full_name">ユーザー削除</x-ui.button>
             </div>
         </x-ui.panel>
 
@@ -73,6 +82,8 @@
                 </div>
             </form>
         </dialog>
+
+        @include('admin.users.confirm-dialogs')
     </main>
 
     @push('scripts')

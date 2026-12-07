@@ -56,8 +56,8 @@
 | POST | `/admin/users` | `admin.users.store` | ユーザー登録 | 実装済み |
 | GET | `/admin/users/{user}` | `admin.users.show` | ユーザー参照 | 実装済み |
 | PATCH | `/admin/users/{user}` | `admin.users.update` | ユーザー編集 | 実装済み |
-| DELETE | `/admin/users/{user}` | `admin.users.destroy` | ユーザー削除 | 作業中 |
-| POST | `/admin/users/{user}/password-reset` | `admin.users.password-reset.store` | 再設定メール送信 | 作業中 |
+| DELETE | `/admin/users/{user}` | `admin.users.destroy` | ユーザー削除 | 実装済み |
+| POST | `/admin/users/{user}/password-reset` | `admin.users.password-reset.store` | 再設定メール送信 | 実装済み |
 | GET | `/admin/receipts` | `admin.receipts.index` | 全社員の領収書一覧 | 作業中 |
 | GET | `/admin/receipts/{receipt}` | `admin.receipts.show` | 領収書詳細 | 作業中 |
 | GET | `/admin/receipts/{receipt}/image` | `admin.receipts.image` | 領収書画像 | 作業中 |
