@@ -11,6 +11,7 @@ use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureEmployee;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 
 // ログイン画面
 Route::view('/login', 'auth.login')->name('login');
@@ -80,6 +81,9 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware(EnsureAdmin::class)->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
+        Route::get('/receipts', [AdminReceiptController::class, 'index'])->name('receipts.index');
+    
         Route::get('/receipts', [AdminReceiptController::class, 'index'])->name('receipts.index');
         Route::get('/receipts/{receipt}', [AdminReceiptController::class, 'show'])
             ->whereNumber('receipt')->name('receipts.show');

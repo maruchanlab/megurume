@@ -52,7 +52,7 @@
 
 | メソッド | URL | ルート名 | 対象 | 状況 |
 | --- | --- | --- | --- | --- |
-| GET | `/admin/users` | `admin.users.index` | ユーザー一覧 | 案 |
+| GET | `/admin/users` | `admin.users.index` | ユーザー一覧 | 作業中 |
 | POST | `/admin/users` | `admin.users.store` | ユーザー登録 | 案 |
 | GET | `/admin/users/{user}` | `admin.users.show` | ユーザー参照 | 案 |
 | PATCH | `/admin/users/{user}` | `admin.users.update` | ユーザー編集 | 案 |
