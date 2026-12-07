@@ -4,6 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Password;
+use Symfony\Component\Mime\Email;
 use Tests\TestCase;
 
 class AdminUserTest extends TestCase
@@ -145,5 +152,256 @@ class AdminUserTest extends TestCase
             ->assertRedirect(route('admin.users.index'))->assertSessionHasErrors('sort');
         $this->actingAs($admin)->get(route('admin.users.index', ['keyword' => str_repeat('あ', 101)]))
             ->assertRedirect(route('admin.users.index'))->assertSessionHasErrors('keyword');
+    }
+
+    // ---- 登録 ----
+
+    /** @return list<Email> */
+    private function sentMails(): array
+    {
+        return Mail::mailer('array')->getSymfonyTransport()->messages()
+            ->map(fn ($message) => $message->getOriginalMessage())->values()->all();
+    }
+
+    private function newUserInput(array $overrides = []): array
+    {
+        return $overrides + ['full_name' => '新規 太郎', 'employee_id' => 'N0001', 'email' => 'new@example.com'];
+    }
+
+    public function test_admin_registers_an_employee_and_the_initial_password_is_mailed(): void
+    {
+        $this->actingAs($this->admin())->post(route('admin.users.store'), $this->newUserInput())
+            ->assertRedirect(route('admin.users.index'))
+            ->assertSessionHas('status', 'ユーザーを登録し、初期パスワードをメールで送信しました。');
+
+        $user = User::where('employee_id', 'N0001')->sole();
+        $this->assertSame('新規 太郎', $user->full_name);
+        $this->assertSame('new@example.com', $user->email);
+        $this->assertSame('employee', $user->role);
+        $this->assertFalse($user->is_initial_setup_completed);
+        $this->assertSame(0, $user->failed_login_attempts);
+
+        $mails = $this->sentMails();
+        $this->assertCount(1, $mails);
+        $this->assertSame('new@example.com', $mails[0]->getTo()[0]->getAddress());
+        $this->assertSame('メグルメのアカウント登録のお知らせ', $mails[0]->getSubject());
+
+        // メールの初期パスワードで、そのままログインして初回登録へ進める
+        $html = $mails[0]->getHtmlBody();
+        $this->assertStringContainsString('N0001', $html);
+        $this->assertMatchesRegularExpression('/data-initial-password>([A-Za-z0-9]{12})</', $html);
+        preg_match('/data-initial-password>([A-Za-z0-9]{12})</', $html, $matches);
+        $this->assertTrue(Hash::check($matches[1], $user->password));
+
+        auth()->logout();
+        $this->post(route('login.store'), ['employee_id' => 'N0001', 'password' => $matches[1]])
+            ->assertRedirect();
+        $this->assertAuthenticatedAs($user);
+        $this->get(route('home'))->assertRedirect(route('initial-setup'));
+    }
+
+    public function test_registration_mail_escapes_the_entered_name(): void
+    {
+        $this->actingAs($this->admin())
+            ->post(route('admin.users.store'), $this->newUserInput(['full_name' => '<b>太字</b>']));
+
+        $html = $this->sentMails()[0]->getHtmlBody();
+        $this->assertStringNotContainsString('<b>太字</b>', $html);
+        $this->assertStringContainsString('&lt;b&gt;太字&lt;/b&gt;', $html);
+    }
+
+    public function test_registration_validates_input_and_reopens_the_popup(): void
+    {
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post(route('admin.users.store'), ['full_name' => '', 'employee_id' => '', 'email' => 'not-mail'])
+            ->assertRedirect(route('admin.users.index'))
+            ->assertSessionHasErrorsIn('createUser', ['full_name', 'employee_id', 'email']);
+
+        $this->assertSame(1, User::count());
+        $this->assertCount(0, $this->sentMails());
+
+        // 入力エラーで戻ったときは、登録ポップアップを開いた状態で表示する
+        $response = $this->get(route('admin.users.index'))->assertSee('氏名を入力してください。');
+        $this->assertMatchesRegularExpression('/<dialog id="user-create"[^>]*data-reopen/', $response->getContent());
+    }
+
+    public function test_registration_rejects_duplicate_employee_id_and_email_including_deleted_users(): void
+    {
+        $this->employee(['employee_id' => 'N0001']);
+        $this->employee(['employee_id' => 'D0001', 'email' => 'deleted@example.com'])->delete();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post(route('admin.users.store'), $this->newUserInput())
+            ->assertSessionHasErrorsIn('createUser', ['employee_id' => 'この社員IDは既に使用されています。']);
+        $this->actingAs($admin)->post(route('admin.users.store'), $this->newUserInput(['employee_id' => 'D0001']))
+            ->assertSessionHasErrorsIn('createUser', 'employee_id');
+        $this->actingAs($admin)->post(route('admin.users.store'), $this->newUserInput(['employee_id' => 'N0002', 'email' => 'deleted@example.com']))
+            ->assertSessionHasErrorsIn('createUser', ['email' => 'このメールアドレスは既に使用されています。']);
+
+        $this->assertCount(0, $this->sentMails());
+    }
+
+    public function test_registration_is_cancelled_when_the_mail_cannot_be_sent(): void
+    {
+        Event::listen(MessageSending::class, fn (): bool => false);
+
+        $this->actingAs($this->admin())->post(route('admin.users.store'), $this->newUserInput())
+            ->assertRedirect(route('admin.users.index'))
+            ->assertSessionHasErrorsIn('createUser', 'email')
+            ->assertSessionHasInput('employee_id', 'N0001');
+
+        $this->assertNull(User::where('employee_id', 'N0001')->first());
+    }
+
+    public function test_registration_refuses_a_mailer_that_writes_the_password_to_the_log(): void
+    {
+        config(['mail.default' => 'log']);
+
+        $this->actingAs($this->admin())->post(route('admin.users.store'), $this->newUserInput())
+            ->assertSessionHasErrorsIn('createUser', 'email');
+
+        $this->assertNull(User::where('employee_id', 'N0001')->first());
+    }
+
+    public function test_employee_cannot_register_view_or_edit_users(): void
+    {
+        $target = $this->employee();
+        $employee = $this->employee();
+
+        $this->actingAs($employee)->post(route('admin.users.store'), $this->newUserInput())->assertRedirect(route('home'));
+        $this->actingAs($employee)->get(route('admin.users.show', $target))->assertRedirect(route('home'));
+        $this->actingAs($employee)->patch(route('admin.users.update', $target), ['full_name' => '変更'])->assertRedirect(route('home'));
+
+        $this->assertNull(User::where('employee_id', 'N0001')->first());
+        $this->assertNotSame('変更', $target->fresh()->full_name);
+        $this->assertCount(0, $this->sentMails());
+    }
+
+    // ---- 参照 ----
+
+    public function test_admin_can_open_the_user_page_from_the_list(): void
+    {
+        $user = $this->employee([
+            'employee_id' => 'S0001', 'full_name' => '山田 太郎', 'full_name_kana' => 'ヤマダ タロウ',
+            'phone_number' => '090-0000-0000', 'email' => 'yamada@example.com',
+        ]);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get(route('admin.users.index'))
+            ->assertSee('href="'.route('admin.users.show', $user).'"', false);
+
+        $this->actingAs($admin)->get(route('admin.users.show', $user))
+            ->assertOk()->assertSee('山田 太郎')->assertSee('ヤマダ タロウ')->assertSee('S0001')
+            ->assertSee('090-0000-0000')->assertSee('yamada@example.com');
+    }
+
+    public function test_popups_are_closed_when_there_is_no_error(): void
+    {
+        $user = $this->employee();
+        $admin = $this->admin();
+
+        $this->assertDoesNotMatchRegularExpression('/<dialog[^>]*data-reopen/',
+            $this->actingAs($admin)->get(route('admin.users.index'))->getContent());
+        $this->assertDoesNotMatchRegularExpression('/<dialog[^>]*data-reopen/',
+            $this->actingAs($admin)->get(route('admin.users.show', $user))->getContent());
+    }
+
+    public function test_show_marks_empty_items_as_unregistered(): void
+    {
+        $user = $this->employee(['full_name_kana' => null, 'phone_number' => null, 'is_initial_setup_completed' => false]);
+
+        $this->actingAs($this->admin())->get(route('admin.users.show', $user))->assertOk()->assertSee('未登録');
+    }
+
+    public function test_admin_and_deleted_users_cannot_be_viewed_or_edited(): void
+    {
+        $admin = $this->admin();
+        $otherAdmin = $this->admin();
+        $deleted = $this->employee();
+        $deleted->delete();
+
+        $this->actingAs($admin)->get(route('admin.users.show', $otherAdmin))->assertNotFound();
+        $this->actingAs($admin)->get(route('admin.users.show', $deleted))->assertNotFound();
+        $this->actingAs($admin)->patch(route('admin.users.update', $otherAdmin), $this->updateInput())->assertNotFound();
+        $this->actingAs($admin)->patch(route('admin.users.update', $deleted), $this->updateInput())->assertNotFound();
+        $this->actingAs($admin)->get('/admin/users/abc')->assertNotFound();
+    }
+
+    // ---- 編集 ----
+
+    private function updateInput(array $overrides = []): array
+    {
+        return $overrides + [
+            'full_name' => '変更 花子',
+            'full_name_kana' => 'ヘンコウ ハナコ',
+            'employee_id' => 'S9000',
+            'phone_number' => '080-1111-2222',
+            'email' => 'changed@example.com',
+        ];
+    }
+
+    public function test_admin_updates_user_information(): void
+    {
+        $user = $this->employee(['employee_id' => 'S0001', 'email' => 'before@example.com']);
+        $password = $user->password;
+
+        $this->actingAs($this->admin())->patch(route('admin.users.update', $user), $this->updateInput() + ['role' => 'admin', 'password' => 'x'])
+            ->assertRedirect(route('admin.users.show', $user))
+            ->assertSessionHas('status', 'ユーザー情報を更新しました。');
+
+        $user->refresh();
+        $this->assertSame('変更 花子', $user->full_name);
+        $this->assertSame('ヘンコウ ハナコ', $user->full_name_kana);
+        $this->assertSame('S9000', $user->employee_id);
+        $this->assertSame('080-1111-2222', $user->phone_number);
+        $this->assertSame('changed@example.com', $user->email);
+        // 入力に含めても、権限とパスワードは変わらない
+        $this->assertSame('employee', $user->role);
+        $this->assertSame($password, $user->password);
+    }
+
+    public function test_phone_number_can_be_cleared_and_same_values_can_be_kept(): void
+    {
+        $user = $this->employee(['employee_id' => 'S0001', 'email' => 'same@example.com', 'phone_number' => '090-0000-0000']);
+
+        $this->actingAs($this->admin())->patch(route('admin.users.update', $user), $this->updateInput([
+            'employee_id' => 'S0001', 'email' => 'same@example.com', 'phone_number' => '',
+        ]))->assertSessionHasNoErrors();
+
+        $this->assertNull($user->fresh()->phone_number);
+    }
+
+    public function test_update_validates_input_and_reopens_the_popup(): void
+    {
+        $user = $this->employee(['full_name' => '元の 名前']);
+        $this->employee(['employee_id' => 'TAKEN', 'email' => 'taken@example.com']);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->patch(route('admin.users.update', $user), [
+            'full_name' => '', 'full_name_kana' => '', 'employee_id' => '', 'email' => 'bad', 'phone_number' => str_repeat('1', 21),
+        ])->assertRedirect(route('admin.users.show', $user))
+            ->assertSessionHasErrorsIn('updateUser', ['full_name', 'full_name_kana', 'employee_id', 'email', 'phone_number']);
+
+        $this->actingAs($admin)->patch(route('admin.users.update', $user), $this->updateInput(['employee_id' => 'TAKEN', 'email' => 'taken@example.com']))
+            ->assertSessionHasErrorsIn('updateUser', [
+                'employee_id' => 'この社員IDは既に使用されています。',
+                'email' => 'このメールアドレスは既に使用されています。',
+            ]);
+
+        $this->assertSame('元の 名前', $user->fresh()->full_name);
+        $response = $this->get(route('admin.users.show', $user));
+        $this->assertMatchesRegularExpression('/<dialog id="user-edit"[^>]*data-reopen/', $response->getContent());
+    }
+
+    public function test_changing_the_email_expires_the_old_reset_link(): void
+    {
+        $user = $this->employee(['email' => 'before@example.com']);
+        Password::broker()->createToken($user);
+        $this->assertSame(1, DB::table('password_reset_tokens')->where('email', 'before@example.com')->count());
+
+        $this->actingAs($this->admin())->patch(route('admin.users.update', $user), $this->updateInput());
+
+        $this->assertSame(0, DB::table('password_reset_tokens')->where('email', 'before@example.com')->count());
     }
 }

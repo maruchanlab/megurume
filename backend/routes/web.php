@@ -98,8 +98,12 @@ Route::middleware(['auth', 'auth.session', 'cache.headers:private;no_store'])->g
 
     Route::middleware(EnsureAdmin::class)->prefix('admin')->name('admin.')->group(function () {
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
-        Route::get('/receipts', [AdminReceiptController::class, 'index'])->name('receipts.index');
-    
+        Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
+        Route::get('/users/{user}', [AdminUserController::class, 'show'])
+            ->whereNumber('user')->name('users.show');
+        Route::patch('/users/{user}', [AdminUserController::class, 'update'])
+            ->whereNumber('user')->name('users.update');
+
         Route::get('/receipts', [AdminReceiptController::class, 'index'])->name('receipts.index');
         Route::get('/receipts/{receipt}', [AdminReceiptController::class, 'show'])
             ->whereNumber('receipt')->name('receipts.show');

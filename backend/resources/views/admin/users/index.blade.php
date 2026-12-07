@@ -4,12 +4,8 @@
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-300 pb-4">
             <h1 class="text-2xl font-semibold">ユーザー一覧</h1>
 
-            {{-- ユーザー登録：登録機能のPRでルートができるまでは準備中として表示する --}}
-            @if (Route::has('admin.users.create'))
-                <x-ui.button :href="route('admin.users.create')">＋ユーザー登録</x-ui.button>
-            @else
-                <x-ui.button disabled title="準備中">＋ユーザー登録</x-ui.button>
-            @endif
+            {{-- ユーザー登録：登録ポップアップを開く --}}
+            <x-ui.button id="open-user-create" aria-haspopup="dialog">＋ユーザー登録</x-ui.button>
         </div>
 
         @if (session('status'))
@@ -65,14 +61,10 @@
 
                                 <td class="px-4 py-2">
                                     <div class="flex flex-wrap gap-2">
-                                        {{-- 参照：参照画面のPRでルートができるまでは準備中 --}}
-                                        @if (Route::has('admin.users.show'))
-                                            <x-ui.button variant="secondary" :href="route('admin.users.show', $user)" class="whitespace-nowrap">参照</x-ui.button>
-                                        @else
-                                            <x-ui.button variant="secondary" disabled title="準備中" class="whitespace-nowrap">参照</x-ui.button>
-                                        @endif
+                                        {{-- 参照 --}}
+                                        <x-ui.button variant="secondary" :href="route('admin.users.show', $user)" class="whitespace-nowrap">参照</x-ui.button>
 
-                                        {{-- 削除・パスワードリセット：確認ポップアップと一緒に、それぞれのPRで作る --}}
+                                        {{-- 削除・パスワードリセット：確認ポップアップと一緒に、それぞれのPRで作ろうかな --}}
                                         <x-ui.button variant="secondary" disabled title="準備中" class="whitespace-nowrap">削除</x-ui.button>
                                         <x-ui.button variant="secondary" disabled title="準備中" class="whitespace-nowrap">パスワードリセット</x-ui.button>
                                     </div>
@@ -83,7 +75,53 @@
                 </table>
             </div>
 
+            {{-- ページネーション（1ページ10件） --}}
             {{ $users->links() }}
         @endif
+
+        {{-- ユーザー登録ポップアップ（入力エラーで戻ったときは開いた状態にする） --}}
+        <dialog id="user-create" aria-labelledby="user-create-title"
+            @if ($errors->getBag('createUser')->any()) data-reopen @endif
+            class="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-xl overflow-y-auto rounded-md border border-stone-300 bg-white p-5 text-stone-900 backdrop:bg-stone-900/40 sm:p-6">
+            <div class="mb-5 flex items-center justify-between gap-4">
+                <h2 id="user-create-title" class="text-xl font-semibold">ユーザー登録</h2>
+                <form method="dialog">
+                    <x-ui.button type="submit" variant="secondary" class="size-11"
+                        aria-label="ユーザー登録を閉じる">×</x-ui.button>
+                </form>
+            </div>
+
+            <form method="POST" action="{{ route('admin.users.store') }}" class="space-y-4">
+                @csrf
+
+                <x-ui.input label="氏名" id="create_full_name" name="full_name" maxlength="100"
+                    autocomplete="off" required :value="old('full_name')"
+                    :error="$errors->getBag('createUser')->first('full_name')" />
+                <x-ui.input label="社員ID" id="create_employee_id" name="employee_id" maxlength="30"
+                    autocomplete="off" required :value="old('employee_id')"
+                    :error="$errors->getBag('createUser')->first('employee_id')" />
+                <x-ui.input label="メールアドレス" id="create_email" name="email" type="email" maxlength="254"
+                    autocomplete="off" required :value="old('email')"
+                    :error="$errors->getBag('createUser')->first('email')" />
+
+                <p class="text-sm text-stone-600">登録すると、初期パスワードを入力したメールアドレスへ送信します。</p>
+
+                <div class="flex justify-end border-t border-stone-200 pt-4">
+                    <x-ui.button type="submit" class="w-full sm:w-auto">登録</x-ui.button>
+                </div>
+            </form>
+        </dialog>
     </main>
+
+    @push('scripts')
+        <script>
+            const userCreate = document.getElementById('user-create');
+            document.getElementById('open-user-create').addEventListener('click', () => userCreate.showModal());
+
+            if (userCreate.hasAttribute('data-reopen')) {
+                userCreate.showModal();
+                userCreate.querySelector('[aria-invalid="true"]')?.focus();
+            }
+        </script>
+    @endpush
 </x-layouts.app>
