@@ -103,6 +103,15 @@ class LogoutTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_authenticated_user_opening_login_returns_to_home_or_initial_setup(): void
+    {
+        foreach ([true, false] as $completed) {
+            $user = User::factory()->create(['is_initial_setup_completed' => $completed]);
+            $this->actingAs($user)->followingRedirects()->get(route('login'))
+                ->assertViewIs($completed ? 'restaurants.index' : 'auth.initial-setup');
+        }
+    }
+
     public function test_guest_is_redirected_to_login(): void
     {
         $this->post(route('logout'))->assertRedirect(route('login'));

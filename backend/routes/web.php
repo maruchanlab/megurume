@@ -17,12 +17,10 @@ use App\Http\Middleware\EnsureEmployee;
 use App\Http\Middleware\EnsureInitialSetupCompleted;
 use Illuminate\Support\Facades\Route;
 
-// ログイン画面
-Route::view('/login', 'auth.login')->name('login');
-
-// ログイン処理
-Route::post('/login', [LoginController::class, 'store'])
-    ->name('login.store');
+Route::middleware(['guest', 'cache.headers:private;no_store'])->group(function () {
+    Route::view('/login', 'auth.login')->name('login');
+    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+});
 
 Route::middleware('throttle:12,1')->group(function () {
     Route::get('/reset-password/{token}', [PasswordResetController::class, 'edit'])
@@ -82,7 +80,7 @@ Route::middleware(['auth', 'auth.session', 'cache.headers:private;no_store'])->g
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
         Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
         Route::get('/users/{user}', [AdminUserController::class, 'show'])
-            ->whereNumber('user')->name('users.show');
+            ->whereNumber('user')->withTrashed()->name('users.show');
         Route::patch('/users/{user}', [AdminUserController::class, 'update'])
             ->whereNumber('user')->name('users.update');
         Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])
@@ -95,6 +93,8 @@ Route::middleware(['auth', 'auth.session', 'cache.headers:private;no_store'])->g
             ->whereNumber('receipt')->name('receipts.show');
         Route::get('/receipts/{receipt}/image', [AdminReceiptController::class, 'image'])
             ->whereNumber('receipt')->name('receipts.image');
+        Route::patch('/receipts/{receipt}/payment', [AdminReceiptController::class, 'recordPayment'])
+            ->whereNumber('receipt')->name('receipts.payment');
         Route::post('/receipts/{receipt}/approve', [AdminReceiptController::class, 'approve'])
             ->whereNumber('receipt')->name('receipts.approve');
 
@@ -108,6 +108,7 @@ Route::middleware(['auth', 'auth.session', 'cache.headers:private;no_store'])->g
         [RestaurantDetailController::class, 'show']
     )
         ->whereNumber('restaurant')
+        ->withTrashed()
         ->name('restaurants.show');
 
     // お気に入り登録

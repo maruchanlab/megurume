@@ -5,7 +5,6 @@
 --}}
 @php
     $dialogClass = 'm-auto w-[calc(100%_-_2rem)] max-w-lg rounded-md border border-stone-300 bg-white p-5 text-stone-900 backdrop:bg-stone-900/40 sm:p-6';
-    $resetMinutes = config('auth.passwords.'.config('auth.defaults.passwords').'.expire');
 @endphp
 
 {{-- ユーザー情報削除 --}}
@@ -44,7 +43,7 @@
     {{-- パスワードリセット案内 --}}
     <div class="space-y-2 text-sm leading-relaxed">
         <p class="text-base"><span data-confirm-name class="font-semibold"></span>さんのメールアドレスへ、パスワード再設定用のメールを送信します。</p>
-        <p class="text-stone-600">本人がメールのリンクから新しいパスワードを設定します。リンクの有効期限は{{ $resetMinutes }}分です。</p>
+        <p class="text-stone-600">本人がメールのリンクから新しいパスワードを設定します。リンクは一度だけ使えます。再発行すると以前のリンクは無効になります。</p>
     </div>
 
     <form method="POST" action="" data-confirm-form class="mt-5 flex flex-wrap justify-end gap-2 border-t border-stone-200 pt-4">
@@ -56,17 +55,16 @@
 
 @push('scripts')
     <script>
-        document.querySelectorAll('[data-confirm]').forEach((button) => {
-            button.addEventListener('click', () => {
+        document.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-confirm]');
+            if (button) {
                 const dialog = document.getElementById(button.dataset.confirm);
                 dialog.querySelector('[data-confirm-form]').action = button.dataset.action;
                 dialog.querySelector('[data-confirm-name]').textContent = button.dataset.name;
                 dialog.showModal();
-            });
-        });
+            }
 
-        document.querySelectorAll('[data-confirm-cancel]').forEach((button) => {
-            button.addEventListener('click', () => button.closest('dialog').close());
+            event.target.closest('[data-confirm-cancel]')?.closest('dialog').close();
         });
 
         // 二重送信を防ぐ

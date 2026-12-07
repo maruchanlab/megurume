@@ -55,12 +55,11 @@ class PasswordResetService
             // メールアドレスの再割り当て後もトークンを元の社員に限定する。
             $linkToken = strtr(Crypt::encryptString($userId.'|'.$token), '+/', '-_');
             $url = rtrim(config('app.url'), '/').route('password.reset', ['token' => $linkToken], false);
-            $minutes = config('auth.passwords.'.config('auth.defaults.passwords').'.expire');
 
             $this->mailSender->sendBranded(
                 $email,
                 'メグルメのパスワード再設定',
-                "以下のリンクから、新しいパスワードを設定してください。\nリンクの有効期限は発行から{$minutes}分です。",
+                "以下のリンクから、新しいパスワードを設定してください。\nリンクは一度だけ使えます。再発行すると以前のリンクは無効になります。",
                 actionUrl: $url,
                 view: 'emails.password-reset',
             );

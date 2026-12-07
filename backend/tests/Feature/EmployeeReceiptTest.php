@@ -94,6 +94,26 @@ class EmployeeReceiptTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
+    public function test_employee_can_filter_receipts_by_a_single_use_date_and_status(): void
+    {
+        $this->actingAs($this->employee);
+        $this->post(route('receipts.store'), $this->submission());
+        $this->post(route('receipts.store'), array_replace($this->submission(), ['receipt_date' => '2026-12-02']));
+        $expected = DB::table('receipts')->where('receipt_date', '2026-12-01')->value('id');
+
+        $response = $this->get(route('receipts.index', [
+            'date_from' => '2026-12-01',
+            'date_to' => '2026-12-01',
+            'status' => 'pending',
+        ]))->assertOk();
+        $this->assertEquals([$expected], $response->viewData('receipts')->pluck('id')->all());
+
+        $this->from(route('receipts.index'))->get(route('receipts.index', [
+            'date_from' => '2026-12-02',
+            'date_to' => '2026-12-01',
+        ]))->assertSessionHasErrors('date_to');
+    }
+
     public function test_list_paginates_submissions_in_newest_first_order(): void
     {
         $this->actingAs($this->employee);

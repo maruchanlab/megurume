@@ -12,7 +12,7 @@
         @endif
 
         @if ($recommendations->isNotEmpty())
-            <section aria-labelledby="recommendations-heading">
+            <section data-recommendations aria-labelledby="recommendations-heading">
                 <h2 id="recommendations-heading" class="mb-3 text-lg font-semibold">今日のおすすめ</h2>
                 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($recommendations as $recommendation)
@@ -23,7 +23,7 @@
             </section>
         @endif
 
-        <section aria-labelledby="restaurants-heading" class="space-y-4">
+        <section id="restaurant-list" aria-labelledby="restaurants-heading" class="space-y-4">
             <h2 id="restaurants-heading" class="text-lg font-semibold">店舗一覧</h2>
             <x-ui.panel>
                 <form id="restaurant-filters" method="GET" action="{{ $listUrl }}" class="space-y-4">
@@ -33,7 +33,7 @@
                         <x-ui.button type="submit">検索</x-ui.button>
                     </div>
 
-                    <details @if (collect($filters)->except('keyword')->filter()->isNotEmpty() || $errors->any()) open @endif>
+                    <details @if (collect($filters)->except('keyword')->filter(fn ($value) => $value !== null && $value !== '')->isNotEmpty() || $errors->any()) open @endif>
                         <summary class="w-fit cursor-pointer rounded-md text-sm font-semibold text-stone-800
                             focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-800">絞り込み</summary>
                         <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -69,17 +69,27 @@
                                 </select>
                             </label>
                         </div>
-                        <div class="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-                            <label class="flex min-h-9 items-center gap-2">
-                                <input class="size-4 accent-stone-800" type="checkbox" name="healthy_lunch"
-                                    value="1" @checked(old('healthy_lunch', $filters['healthy_lunch'] ?? false))>
-                                健康ランチ手当対象のみ
+                        <div class="mt-3 flex flex-wrap items-end gap-x-6 gap-y-2 text-sm">
+                            <label for="healthy-lunch" class="grid gap-1.5 font-semibold">
+                                健康ランチ手当
+                                <select id="healthy-lunch" name="healthy_lunch"
+                                    class="min-h-11 rounded-md border border-stone-400 bg-white px-3 font-normal">
+                                    @foreach (['' => 'すべて', '1' => '対象', '0' => '対象外'] as $value => $label)
+                                        <option value="{{ $value }}" @selected((string) old('healthy_lunch', $filters['healthy_lunch'] ?? '') === (string) $value)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
                             </label>
                             @if ($isEmployee)
                                 <label class="flex min-h-9 items-center gap-2">
                                     <input class="size-4 accent-stone-800" type="checkbox" name="favorite"
                                         value="1" @checked(old('favorite', $filters['favorite'] ?? false))>
                                     お気に入りのみ
+                                </label>
+                            @else
+                                <label class="flex min-h-9 items-center gap-2">
+                                    <input class="size-4 accent-stone-800" type="checkbox" name="deleted"
+                                        value="1" @checked($filters['deleted'] ?? false)>
+                                    削除済み店舗のみ
                                 </label>
                             @endif
                         </div>

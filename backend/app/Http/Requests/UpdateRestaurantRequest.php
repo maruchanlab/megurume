@@ -44,8 +44,8 @@ class UpdateRestaurantRequest extends FormRequest
             'closed_days' => ['nullable', 'string', 'max:100'],
 
             // 価格帯
-            'price_min' => ['nullable', 'integer', 'min:0'],
-            'price_max' => ['nullable', 'integer', 'min:0', 'gte:price_min'],
+            'price_min' => ['nullable', 'integer', 'between:0,4294967295'],
+            'price_max' => ['nullable', 'integer', 'between:0,4294967295', ...($this->filled('price_min') ? ['gte:price_min'] : [])],
 
             // ジャンル
             'genre_id_1' => ['required', 'integer', 'exists:genres,id'],
@@ -55,14 +55,14 @@ class UpdateRestaurantRequest extends FormRequest
             'genre_id_5' => ['nullable', 'integer', 'exists:genres,id'],
 
             // 店舗写真
-            'store_image' => ['nullable', 'image'],
+            'store_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
 
             // 店舗写真の削除指定
             'remove_store_image' => ['nullable', 'boolean'],
 
             // 料理写真
             'food_images' => ['nullable', 'array', 'max:5'],
-            'food_images.*' => ['image'],
+            'food_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
 
             // 既存料理写真の削除指定
             'remove_food_images' => ['nullable', 'array'],
@@ -70,6 +70,21 @@ class UpdateRestaurantRequest extends FormRequest
 
             // 健康ランチ手当
             'is_healthy_lunch_eligible' => ['nullable', 'boolean'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'price_max.gte' => '最高価格は最低価格以上にしてください。',
+            'price_min.between' => '最低価格は0〜4,294,967,295円の範囲で入力してください。',
+            'price_max.between' => '最高価格は0〜4,294,967,295円の範囲で入力してください。',
+            'store_image.uploaded' => '店舗写真は1枚5 MiB以内のファイルを選び直してください。',
+            'store_image.max' => '店舗写真は1枚5 MiB以内にしてください。',
+            'store_image.mimes' => '店舗写真はJPEG・PNG・WebP形式を選んでください。',
+            'food_images.*.uploaded' => '料理写真は1枚5 MiB以内のファイルを選び直してください。',
+            'food_images.*.max' => '料理写真は1枚5 MiB以内にしてください。',
+            'food_images.*.mimes' => '料理写真はJPEG・PNG・WebP形式を選んでください。',
         ];
     }
 }

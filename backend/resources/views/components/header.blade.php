@@ -27,7 +27,7 @@
             メグルメ
         </a>
 
-        <nav class="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2" aria-label="メインメニュー">
+        <nav class="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2 max-sm:[&_a]:px-2 max-sm:[&_a]:text-xs max-sm:[&_button]:px-2 max-sm:[&_button]:text-xs" aria-label="メインメニュー">
             @if ($showMenu)
                 @foreach ($menu as $routeName => $label)
                     @if (\Illuminate\Support\Facades\Route::has($routeName))

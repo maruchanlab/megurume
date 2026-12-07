@@ -1,11 +1,7 @@
-<!DOCTYPE html>
-<html lang="ja">
-
-<head>
-    <meta charset="UTF-8">
-    <title>店舗情報編集</title>
-
-    <style>
+<x-layouts.app title="店舗情報編集・削除">
+    @push('styles')
+        <style>
+            @scope (.restaurant-form) {
         .modal {
             position: fixed;
             inset: 0;
@@ -22,7 +18,8 @@
 
         .modal-content {
             position: relative;
-            width: 320px;
+            width: min(24rem, calc(100% - 2rem));
+            border-radius: 0.5rem;
             max-height: 80vh;
             overflow-y: auto;
             padding: 20px;
@@ -72,7 +69,7 @@
         }
 
         .selected-file-row input {
-            width: 220px;
+            width: min(220px, 100%);
         }
 
         .remove-file {
@@ -125,15 +122,9 @@
         }
 
         /* 店休日ボタン */
-        .closed-days-list {
-            display: flex;
-            gap: 5px;
-            margin-top: 8px;
-        }
-
         .closed-day-button {
-            width: 40px;
-            height: 40px;
+            width: 100%;
+            min-height: 44px;
             border: 1px solid #aaa;
             border-radius: 5px;
             background: white;
@@ -171,30 +162,6 @@
             color: red;
         }
 
-        /* ページ全体 */
-        body {
-            margin: 0;
-            padding: 30px 16px;
-            background: #f5f6f8;
-            font-family: sans-serif;
-        }
-
-        /* 編集画面全体 */
-        .page-container {
-            max-width: 650px;
-            margin: 0 auto;
-            padding: 30px;
-            background: white;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-        }
-
-        h1 {
-            text-align: center;
-            margin-top: 0;
-            margin-bottom: 30px;
-        }
-
         /* 各入力項目 */
         #editForm>div:not(.modal) {
             margin-bottom: 22px;
@@ -219,21 +186,6 @@
             border: 1px solid #ccc;
             border-radius: 5px;
             font-size: 15px;
-        }
-
-        /* 価格帯 */
-        .price-range {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .price-range label {
-            white-space: nowrap;
-        }
-
-        .price-range input[type="number"] {
-            width: 130px;
         }
 
         /* 健康ランチ手当 */
@@ -322,14 +274,6 @@
 
         /* スマートフォン */
         @media (max-width: 600px) {
-            .page-container {
-                padding: 20px 15px;
-            }
-
-            .price-range {
-                flex-wrap: wrap;
-            }
-
             .form-actions {
                 flex-wrap: wrap;
             }
@@ -377,12 +321,14 @@
         .image-remove-button:hover {
             background: #b71c1c;
         }
-    </style>
-</head>
+            }
+        </style>
+    @endpush
 
-<body>
-    <main class="page-container">
-        <h1>店舗情報編集削除</h1>
+    <main class="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
+        <h1 class="border-b border-stone-300 pb-4 text-2xl font-semibold">店舗情報編集・削除</h1>
+
+        <x-ui.panel class="restaurant-form">
 
         @if ($errors->any())
         <div class="error">
@@ -454,7 +400,7 @@
             <div>
                 <label>店休日</label>
 
-                <div class="closed-days-list">
+                <div class="mt-2 grid max-w-xs grid-cols-7 gap-1 sm:gap-2">
                     @foreach (['月', '火', '水', '木', '金', '土', '日'] as $day)
                     <button
                         type="button"
@@ -481,11 +427,13 @@
             <div>
                 <label>価格帯</label>
 
-                <div class="price-range">
+                <div class="grid max-w-sm grid-cols-[auto_minmax(0,1fr)_auto_auto_minmax(0,1fr)] items-center gap-1 sm:gap-2">
                     <label for="price_min">￥</label>
                     <input
                         type="number"
                         id="price_min"
+                        aria-label="最低価格"
+                        class="w-full min-w-0"
                         name="price_min"
                         value="{{ old('price_min', $restaurant->price_min) }}"
                         min="0">
@@ -496,6 +444,8 @@
                     <input
                         type="number"
                         id="price_max"
+                        aria-label="最高価格"
+                        class="w-full min-w-0"
                         name="price_max"
                         value="{{ old('price_max', $restaurant->price_max) }}"
                         min="0">
@@ -635,15 +585,17 @@
                     type="file"
                     id="store_image"
                     name="store_image"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp"
                     hidden>
 
                 <input
                     type="file"
                     id="store_picker"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp"
                     hidden>
 
+                <p class="photo-requirements mt-1 text-sm text-stone-600">JPEG・PNG・WebP、1枚5 MiBまで</p>
+                <p id="restaurant-photo-error" data-restaurant-photo-error role="alert" class="mt-2 text-sm text-red-800" hidden></p>
                 @error('store_image')
                 <p class="error">{{ $message }}</p>
                 @enderror
@@ -703,14 +655,14 @@
                     type="file"
                     id="food_images"
                     name="food_images[]"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp"
                     multiple
                     hidden>
 
                 <input
                     type="file"
                     id="food_picker"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp"
                     hidden>
 
                 @error('food_images')
@@ -761,6 +713,7 @@
 
                     <h3 id="modalTitle">写真</h3>
 
+                    <p id="restaurant-photo-modal-error" data-restaurant-photo-error role="alert" class="mt-2 text-sm text-red-800" hidden></p>
                     <div class="preview-area">
                         <img
                             id="previewImage"
@@ -845,7 +798,11 @@
 
             </div>
         </div>
+        </x-ui.panel>
+    </main>
 
+    @push('scripts')
+        <script src="{{ asset('js/restaurant-photo-input.js') }}"></script>
         <script>
             const storeInput = document.getElementById('store_image');
             const foodInput = document.getElementById('food_images');
@@ -881,12 +838,13 @@
                     remainingExistingFoodCount() + foodFiles.length;
 
                 if (total > 5) {
-                    alert('料理写真は合計5枚までです。');
+                    showRestaurantPhotoError('料理写真は合計5枚までです。');
                 }
             }
 
             // 写真選択画面を開く
             function openPhotoDialog(type) {
+                showRestaurantPhotoError();
                 currentType = type;
 
                 if (type === 'food') {
@@ -894,7 +852,7 @@
                         remainingExistingFoodCount() + foodFiles.length;
 
                     if (total >= 5) {
-                        alert('料理写真は合計5枚までです。');
+                        showRestaurantPhotoError('料理写真は合計5枚までです。');
                         return;
                     }
 
@@ -923,6 +881,9 @@
                     }
 
                     const selected = this.files[0];
+                    if (!validateRestaurantPhoto(selected)) {
+                        return;
+                    }
 
                     if (currentType === 'store') {
                         pendingStore = selected;
@@ -980,7 +941,7 @@
                         remainingExistingFoodCount() + foodFiles.length;
 
                     if (total >= 5) {
-                        alert('料理写真は合計5枚までです。');
+                        showRestaurantPhotoError('料理写真は合計5枚までです。');
                         return;
                     }
 
@@ -1081,6 +1042,7 @@
             }
 
             function closeModal() {
+                showRestaurantPhotoError();
                 document.getElementById('photoModal').hidden = true;
 
                 clearPreviewUrls();
@@ -1293,7 +1255,5 @@
             initializeClosedDays();
             initializeGenres();
         </script>
-    </main>
-</body>
-
-</html>
+    @endpush
+</x-layouts.app>

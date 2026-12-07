@@ -13,7 +13,10 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Throwable;
 
@@ -23,11 +26,13 @@ class RestaurantController extends Controller
     {
         $user = $request->user();
         $isEmployee = $user->role === 'employee';
+        $showDeleted = $user->role === 'admin' && $request->boolean('deleted');
 
         $filters = $request->validated();
         $genres = Genre::orderBy('display_order')->get();
 
         $restaurants = Restaurant::query()
+            ->when($showDeleted, fn (Builder $query) => $query->onlyTrashed())
             ->withAvg('reviews', 'rating')
             ->when($filters['keyword'] ?? null, function (Builder $query, string $keyword): void {
                 // %と_は検索文字として扱い、ワイルドカードにしない
@@ -51,7 +56,10 @@ class RestaurantController extends Controller
                 fn (Builder $query) => $query->where('price_min', '<=', $to)
                     ->orWhere(fn (Builder $query) => $query->whereNull('price_min')->whereNotNull('price_max')),
             ))
-            ->when($request->boolean('healthy_lunch'), fn (Builder $query) => $query->where('is_healthy_lunch_eligible', true))
+            ->when(isset($filters['healthy_lunch']), fn (Builder $query) => $query->where(
+                'is_healthy_lunch_eligible',
+                (bool) $filters['healthy_lunch'],
+            ))
             ->when($isEmployee && $request->boolean('favorite'), fn (Builder $query) => $query->whereIn(
                 'id',
                 Favorite::where('user_id', $user->id)->select('restaurant_id'),
@@ -69,7 +77,7 @@ class RestaurantController extends Controller
             ->paginate(Restaurant::PER_PAGE)
             ->withQueryString();
 
-        $recommendations = DailyRecommendation::todayFor($user);
+        $recommendations = $showDeleted ? collect() : DailyRecommendation::todayFor($user);
 
         return view('restaurants.index', [
             'isEmployee' => $isEmployee,
@@ -117,11 +125,7 @@ class RestaurantController extends Controller
         $saved = [];
         try {
             foreach ($photos as $column => $photo) {
-                $path = $photo->store('restaurants', 'public');
-                if ($path === false) {
-                    throw new RuntimeException('店舗の写真を保存できませんでした。');
-                }
-                $saved[$column] = $path;
+                $saved[$column] = $this->storePhoto($photo);
             }
 
             $restaurant = new Restaurant(array_replace($data, $saved));
@@ -190,119 +194,86 @@ class RestaurantController extends Controller
             403
         );
 
-        // 入力内容を取得
         $data = $request->validated();
-
-        // 画面制御用の値を除外
-        $removeStoreImage = $request->boolean('remove_store_image');
-        $removeFoodImages = $data['remove_food_images'] ?? [];
+        $newStoreImage = $request->file('store_image');
         $newFoodImages = $request->file('food_images', []);
+        $removeStoreImage = $request->boolean('remove_store_image');
+        $removeFoodImages = array_map('intval', $data['remove_food_images'] ?? []);
+        unset($data['store_image'], $data['food_images'], $data['remove_store_image'], $data['remove_food_images']);
 
-        unset(
-            $data['remove_store_image'],
-            $data['remove_food_images'],
-            $data['food_images']
-        );
-
-        // 健康ランチ手当は管理者だけ変更できる
         if ($user->role !== 'admin') {
             unset($data['is_healthy_lunch_eligible']);
         }
 
-        // 既存の料理写真を取得
-        $oldFoodImages = [];
-
-        for ($i = 1; $i <= 5; $i++) {
-            $oldFoodImages[$i] = $restaurant->{'food_image_'.$i};
-        }
-
-        // 削除前の写真パスを保存
-        $oldFoodImagePaths = array_filter($oldFoodImages);
-
-        // 削除指定された料理写真を除外
-        foreach ($removeFoodImages as $index) {
-            $oldFoodImages[(int) $index] = null;
-        }
-
-        // 残す写真を配列にする
-        $foodImagePaths = array_values(
-            array_filter($oldFoodImages)
-        );
-
-        // 新しい写真を追加した場合の枚数を確認
-        if (count($foodImagePaths) + count($newFoodImages) > 5) {
-            return back()
-                ->withInput()
-                ->withErrors([
-                    'food_images' => '料理写真は合計5枚まで登録できます。',
-                ]);
-        }
-
-        // 更新前の写真パスを保存
-        $oldStoreImage = $restaurant->store_image;
-
-        $newlyStoredFiles = [];
-
-        // 店舗写真の削除・差し替え
-        if ($removeStoreImage) {
-            $data['store_image'] = null;
-        }
-
-        if ($request->hasFile('store_image')) {
-            $path = $request->file('store_image')
-                ->store('restaurants', 'public');
-
-            $data['store_image'] = $path;
-            $newlyStoredFiles[] = $path;
-        }
-
-        // 新しい料理写真を保存
-        foreach ($newFoodImages as $image) {
-            $path = $image->store('restaurants', 'public');
-
-            $foodImagePaths[] = $path;
-            $newlyStoredFiles[] = $path;
-        }
-
-        // 料理写真を5つのカラムに振り分け
-        for ($i = 1; $i <= 5; $i++) {
-            $data['food_image_'.$i] = $foodImagePaths[$i - 1] ?? null;
-        }
-
+        $saved = [];
         try {
-            // 店舗情報を更新
-            $restaurant->fill($data);
-            $restaurant->save();
-        } catch (Throwable $e) {
-            // 更新に失敗した場合、新しく保存した写真を削除
-            Storage::disk('public')->delete($newlyStoredFiles);
+            $retired = DB::transaction(function () use (
+                $restaurant, $data, $newStoreImage, $newFoodImages, $removeStoreImage, $removeFoodImages, &$saved,
+            ): array {
+                $current = Restaurant::query()->lockForUpdate()->findOrFail($restaurant->getKey());
+                $oldFoodImages = [];
+                foreach (range(1, 5) as $slot) {
+                    $oldFoodImages[$slot] = $current->{"food_image_{$slot}"};
+                }
 
-            throw $e;
+                $oldStoreImage = $current->store_image;
+                $storeImage = $removeStoreImage ? null : $oldStoreImage;
+                $foodImages = array_values(array_filter(array_diff_key($oldFoodImages, array_flip($removeFoodImages))));
+                if (count($foodImages) + count($newFoodImages) > 5) {
+                    throw ValidationException::withMessages(['food_images' => '料理写真は合計5枚まで登録できます。']);
+                }
+
+                if ($newStoreImage !== null) {
+                    $saved[] = $storeImage = $this->storePhoto($newStoreImage);
+                }
+                foreach ($newFoodImages as $photo) {
+                    $saved[] = $foodImages[] = $this->storePhoto($photo);
+                }
+
+                $current->fill($data);
+                $current->store_image = $storeImage;
+                if ($newFoodImages !== [] || $removeFoodImages !== []) {
+                    foreach (range(1, 5) as $slot) {
+                        $current->{"food_image_{$slot}"} = $foodImages[$slot - 1] ?? null;
+                    }
+                }
+                if (! $current->save()) {
+                    throw new RuntimeException('店舗情報を更新できませんでした。');
+                }
+
+                $original = array_filter([$oldStoreImage, ...array_values($oldFoodImages)]);
+                $remaining = array_filter([$storeImage, ...$foodImages]);
+
+                return array_values(array_unique(array_diff($original, $remaining)));
+            });
+        } catch (Throwable $exception) {
+            if ($saved !== [] && ! Storage::disk('public')->delete($saved)) {
+                report(new RuntimeException('更新失敗後の店舗写真を削除できませんでした。'));
+            }
+            throw $exception;
         }
 
-        // 更新成功後、不要になった店舗写真を削除
-        if (
-            $oldStoreImage
-            && $oldStoreImage !== $restaurant->store_image
-        ) {
-            Storage::disk('public')->delete($oldStoreImage);
-        }
-
-        // 更新成功後、不要になった料理写真を削除
-        $remainingFoodImages = array_filter($foodImagePaths);
-
-        $deletedFoodImages = array_diff(
-            $oldFoodImagePaths,
-            $remainingFoodImages
-        );
-
-        foreach ($deletedFoodImages as $path) {
-            Storage::disk('public')->delete($path);
+        // 旧データで同じファイルを共有している店舗があっても、参照中は削除しない。
+        $unreferenced = array_filter($retired, fn (string $path): bool => ! Restaurant::withTrashed()
+            ->whereAny(['store_image', 'food_image_1', 'food_image_2', 'food_image_3', 'food_image_4', 'food_image_5'], '=', $path)
+            ->exists());
+        if ($unreferenced !== [] && ! Storage::disk('public')->delete(array_values($unreferenced))) {
+            report(new RuntimeException('差し替え後に不要になった店舗写真を削除できませんでした。'));
         }
 
         return redirect()
             ->route('home')
             ->with('success', '店舗情報を更新しました。');
+    }
+
+    private function storePhoto(UploadedFile $photo): string
+    {
+        $path = $photo->store('restaurants', 'public');
+        if ($path === false) {
+            throw new RuntimeException('店舗の写真を保存できませんでした。');
+        }
+
+        return $path;
     }
 
     /**

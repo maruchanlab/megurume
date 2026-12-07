@@ -10,6 +10,7 @@
                 <x-ui.alert tone="error">{{ $message }}</x-ui.alert>
             @enderror
 
+            <p class="text-sm text-stone-600">{{ \App\Rules\NewPassword::GUIDANCE }}</p>
             <x-ui.input label="新しいパスワード" type="password" id="password" name="password"
                 autocomplete="new-password" :error="$errors->first('password')" required />
             <x-ui.input label="確認用パスワード" type="password" id="password_confirmation"

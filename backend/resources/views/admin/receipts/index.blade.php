@@ -45,6 +45,9 @@
                     <thead class="border-b border-stone-300 bg-stone-100">
                         <tr>
                             <th scope="col" class="px-4 py-3">提出者</th>
+                            <th scope="col" class="whitespace-nowrap px-4 py-3">店舗名</th>
+                            <th scope="col" class="whitespace-nowrap px-4 py-3">金額</th>
+                            <th scope="col" class="whitespace-nowrap px-4 py-3">提出日</th>
                             <th scope="col" class="whitespace-nowrap px-4 py-3">支払日</th>
                             <th scope="col" class="whitespace-nowrap px-4 py-3">承認状態</th>
                             <th scope="col" class="px-4 py-3">操作</th>
@@ -55,7 +58,10 @@
                             <tr>
                                 {{-- 削除済みの提出者も、削除前の氏名をそのまま表示する --}}
                                 <td class="px-4 py-2">{{ $receipt->user->full_name }}</td>
-                                <td class="whitespace-nowrap px-4 py-2">{{ $receipt->receipt_date->format('Y/m/d') }}</td>
+                                <td class="px-4 py-2">{{ $receipt->restaurant->name }}</td>
+                                <td class="whitespace-nowrap px-4 py-2">{{ number_format($receipt->amount) }}円</td>
+                                <td class="whitespace-nowrap px-4 py-2">{{ $receipt->submitted_at->timezone('Asia/Tokyo')->format('Y/m/d') }}</td>
+                                <td class="whitespace-nowrap px-4 py-2">{{ $receipt->paid_on?->format('Y/m/d') ?? '未払い' }}</td>
                                 <td class="whitespace-nowrap px-4 py-2">
                                     @switch($receipt->status)
                                         @case(\App\Models\Receipt::STATUS_APPROVED) 承認 @break
@@ -64,7 +70,8 @@
                                     @endswitch
                                 </td>
                                 <td class="px-4 py-2">
-                                    <x-ui.button variant="secondary" :href="route('admin.receipts.show', $receipt)" class="whitespace-nowrap">確認</x-ui.button>
+                                    <x-ui.button variant="secondary" :href="route('admin.receipts.show', $receipt)" class="whitespace-nowrap"
+                                        aria-haspopup="dialog" data-open-detail>確認</x-ui.button>
                                 </td>
                             </tr>
                         @endforeach
@@ -74,5 +81,9 @@
 
             {{ $receipts->links() }}
         @endif
+        <x-ui.detail-dialog title="領収書確認・承認可否" />
     </main>
+    @push('scripts')
+        <script src="{{ asset('js/admin-receipt-actions.js') }}" defer></script>
+    @endpush
 </x-layouts.app>

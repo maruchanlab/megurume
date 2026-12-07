@@ -94,6 +94,21 @@ class SampleDataCommandTest extends TestCase
             'からから', 'がっちゃん', 'ちゃんちゃんこ', 'ぱんや', '１３',
             'かりーや', 'さらすぱ', 'ぴっざ', '担々麺始めました', 'きっとかっと',
         ], DB::table('restaurants')->orderBy('id')->pluck('name')->all());
+        $storeOrder = [
+            '担々麺始めました', 'からから', 'さらすぱ', 'ぴっざ', '１３',
+            'ちゃんちゃんこ', 'ぱんや', 'かりーや', 'きっとかっと', 'がっちゃん',
+        ];
+        $employee = User::where('employee_id', 'shain3')->sole();
+        $this->actingAs($employee)->get(route('home'))
+            ->assertOk()->assertSeeInOrder($storeOrder)
+            ->assertViewHas('restaurants', fn ($restaurants) => $restaurants->pluck('name')->all() === $storeOrder);
+
+        foreach (['から', 'ぱん'] as $keyword) {
+            $this->get(route('home'))->assertViewHas('restaurants', fn ($restaurants) => $restaurants->count() === 10);
+            $this->get(route('home', ['keyword' => $keyword]))->assertOk()
+                ->assertViewHas('restaurants', fn ($restaurants) => $restaurants->count() === 1);
+        }
+
         $this->assertSame(0, DB::table('restaurants')->whereNotNull('phone_number')->count());
         $this->assertSame(0, DB::table('restaurants')->whereNotNull('deleted_at')->count());
         $this->assertSame(0, DB::table('restaurants')->where('is_healthy_lunch_eligible', true)->count());

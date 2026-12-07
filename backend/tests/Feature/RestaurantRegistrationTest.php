@@ -65,6 +65,72 @@ class RestaurantRegistrationTest extends TestCase
         $this->assertSame(['restaurants/existing.png'], $disk->allFiles('restaurants'));
     }
 
+    public function test_cancelled_update_preserves_existing_photos_and_removes_new_files(): void
+    {
+        $employee = User::factory()->create(['is_initial_setup_completed' => true]);
+        $disk = Storage::fake('public');
+        $disk->put('restaurants/store-old.png', '元の店舗写真');
+        $disk->put('restaurants/food-old.png', '元の料理写真');
+        $restaurant = Restaurant::factory()->create([
+            'created_by' => $employee->id,
+            'store_image' => 'restaurants/store-old.png',
+            'food_image_1' => 'restaurants/food-old.png',
+        ]);
+        $image = UploadedFile::fake()->createWithContent('new.png', base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR2kAAAAASUVORK5CYII=',
+        ));
+        Restaurant::updating(static fn (): bool => false);
+
+        $this->actingAs($employee)->put(route('restaurants.update', $restaurant), $this->restaurantInput() + [
+            'store_image' => $image,
+            'remove_food_images' => [1],
+        ])->assertServerError();
+
+        $restaurant->refresh();
+        $this->assertSame('restaurants/store-old.png', $restaurant->store_image);
+        $this->assertSame('restaurants/food-old.png', $restaurant->food_image_1);
+        $this->assertSame(['restaurants/food-old.png', 'restaurants/store-old.png'], $disk->allFiles('restaurants'));
+    }
+
+    public function test_photo_replacement_preserves_files_shared_with_another_restaurant(): void
+    {
+        $employee = User::factory()->create(['is_initial_setup_completed' => true]);
+        $disk = Storage::fake('public');
+        $disk->put('restaurants/shared.png', '別店舗も使っている料理写真');
+        $disk->put('restaurants/old.png', '差し替え前の店舗写真');
+        $restaurant = Restaurant::factory()->create([
+            'created_by' => $employee->id,
+            'store_image' => 'restaurants/old.png',
+            'food_image_1' => 'restaurants/shared.png',
+        ]);
+        Restaurant::factory()->create(['food_image_2' => 'restaurants/shared.png'])->delete();
+        $image = UploadedFile::fake()->createWithContent('new.png', base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR2kAAAAASUVORK5CYII=',
+        ));
+
+        $this->actingAs($employee)->put(route('restaurants.update', $restaurant), $this->restaurantInput() + [
+            'store_image' => $image,
+            'remove_food_images' => [1],
+        ])->assertRedirect(route('home'))->assertSessionHasNoErrors();
+
+        $restaurant->refresh();
+        $this->assertNull($restaurant->food_image_1);
+        $disk->assertExists($restaurant->store_image);
+        $disk->assertExists('restaurants/shared.png');
+        $disk->assertMissing('restaurants/old.png');
+    }
+
+    public function test_large_restaurant_requests_get_a_japanese_error_and_a_link_back_to_the_form(): void
+    {
+        foreach ([
+            route('restaurants.store') => route('restaurants.create'),
+            route('restaurants.update', 42) => route('restaurants.edit', 42),
+        ] as $url => $form) {
+            $this->withServerVariables(['CONTENT_LENGTH' => (string) (33 * 1024 * 1024)])
+                ->post($url)->assertStatus(413)->assertSee('1枚5 MiB以内')->assertSee($form, false);
+        }
+    }
+
     private function restaurantInput(): array
     {
         return [

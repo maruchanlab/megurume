@@ -28,6 +28,7 @@
 
                 <fieldset class="grid gap-5 border-t border-stone-200 pt-4 sm:grid-cols-2">
                     <legend class="pr-3 font-semibold">パスワードの設定</legend>
+                    <p class="text-sm text-stone-600">{{ \App\Rules\NewPassword::GUIDANCE }}</p>
                     <x-ui.input label="パスワード" type="password" id="password" name="password"
                         autocomplete="new-password" :error="$errors->first('password')" required />
                     <x-ui.input label="パスワード（確認用）" type="password" id="password_confirmation"

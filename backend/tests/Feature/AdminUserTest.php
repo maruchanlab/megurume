@@ -193,12 +193,13 @@ class AdminUserTest extends TestCase
         // メールの初期パスワードで、そのままログインして初回登録へ進める
         $html = $mails[0]->getHtmlBody();
         $this->assertStringContainsString('N0001', $html);
-        $this->assertMatchesRegularExpression('/data-initial-password>([A-Za-z0-9]{12})</', $html);
-        preg_match('/data-initial-password>([A-Za-z0-9]{12})</', $html, $matches);
-        $this->assertTrue(Hash::check($matches[1], $user->password));
+        $this->assertSame(1, preg_match('/data-initial-password>([^<]+)</', $html, $matches));
+        $initialPassword = html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5);
+        $this->assertMatchesRegularExpression('/^(?=.*[A-Za-z])(?=.*[0-9])(?=.*[[:punct:]]).{12}$/', $initialPassword);
+        $this->assertTrue(Hash::check($initialPassword, $user->password));
 
         auth()->logout();
-        $this->post(route('login.store'), ['employee_id' => 'N0001', 'password' => $matches[1]])
+        $this->post(route('login.store'), ['employee_id' => 'N0001', 'password' => $initialPassword])
             ->assertRedirect();
         $this->assertAuthenticatedAs($user);
         $this->get(route('home'))->assertRedirect(route('initial-setup'));
@@ -297,7 +298,8 @@ class AdminUserTest extends TestCase
 
         $this->actingAs($admin)->get(route('admin.users.show', $user))
             ->assertOk()->assertSee('山田 太郎')->assertSee('ヤマダ タロウ')->assertSee('S0001')
-            ->assertSee('090-0000-0000')->assertSee('yamada@example.com');
+            ->assertSee('090-0000-0000')->assertSee('yamada@example.com')
+            ->assertDontSee('name="employee_id"', false);
     }
 
     public function test_popups_are_closed_when_there_is_no_error(): void
@@ -318,7 +320,7 @@ class AdminUserTest extends TestCase
         $this->actingAs($this->admin())->get(route('admin.users.show', $user))->assertOk()->assertSee('未登録');
     }
 
-    public function test_admin_and_deleted_users_cannot_be_viewed_or_edited(): void
+    public function test_admin_can_view_but_cannot_edit_a_deleted_employee(): void
     {
         $admin = $this->admin();
         $otherAdmin = $this->admin();
@@ -326,7 +328,11 @@ class AdminUserTest extends TestCase
         $deleted->delete();
 
         $this->actingAs($admin)->get(route('admin.users.show', $otherAdmin))->assertNotFound();
-        $this->actingAs($admin)->get(route('admin.users.show', $deleted))->assertNotFound();
+        $this->actingAs($admin)->get(route('admin.users.index', ['deleted' => 1]))
+            ->assertOk()->assertSee($deleted->employee_id);
+        $this->actingAs($admin)->get(route('admin.users.show', $deleted))
+            ->assertOk()->assertSee('削除済みのユーザーです。')
+            ->assertDontSee('id="open-user-edit"', false)->assertDontSee('パスワードリセット');
         $this->actingAs($admin)->patch(route('admin.users.update', $otherAdmin), $this->updateInput())->assertNotFound();
         $this->actingAs($admin)->patch(route('admin.users.update', $deleted), $this->updateInput())->assertNotFound();
         $this->actingAs($admin)->get('/admin/users/abc')->assertNotFound();
@@ -339,7 +345,6 @@ class AdminUserTest extends TestCase
         return $overrides + [
             'full_name' => '変更 花子',
             'full_name_kana' => 'ヘンコウ ハナコ',
-            'employee_id' => 'S9000',
             'phone_number' => '080-1111-2222',
             'email' => 'changed@example.com',
         ];
@@ -350,17 +355,19 @@ class AdminUserTest extends TestCase
         $user = $this->employee(['employee_id' => 'S0001', 'email' => 'before@example.com']);
         $password = $user->password;
 
-        $this->actingAs($this->admin())->patch(route('admin.users.update', $user), $this->updateInput() + ['role' => 'admin', 'password' => 'x'])
+        $this->actingAs($this->admin())->patch(route('admin.users.update', $user), $this->updateInput() + [
+            'employee_id' => 'S9000', 'role' => 'admin', 'password' => 'x',
+        ])
             ->assertRedirect(route('admin.users.show', $user))
             ->assertSessionHas('status', 'ユーザー情報を更新しました。');
 
         $user->refresh();
         $this->assertSame('変更 花子', $user->full_name);
         $this->assertSame('ヘンコウ ハナコ', $user->full_name_kana);
-        $this->assertSame('S9000', $user->employee_id);
+        $this->assertSame('S0001', $user->employee_id);
         $this->assertSame('080-1111-2222', $user->phone_number);
         $this->assertSame('changed@example.com', $user->email);
-        // 入力に含めても、権限とパスワードは変わらない
+        // 入力に含めても、社員ID・権限・パスワードは変わらない
         $this->assertSame('employee', $user->role);
         $this->assertSame($password, $user->password);
     }
@@ -370,7 +377,7 @@ class AdminUserTest extends TestCase
         $user = $this->employee(['employee_id' => 'S0001', 'email' => 'same@example.com', 'phone_number' => '090-0000-0000']);
 
         $this->actingAs($this->admin())->patch(route('admin.users.update', $user), $this->updateInput([
-            'employee_id' => 'S0001', 'email' => 'same@example.com', 'phone_number' => '',
+            'email' => 'same@example.com', 'phone_number' => '',
         ]))->assertSessionHasNoErrors();
 
         $this->assertNull($user->fresh()->phone_number);
@@ -383,13 +390,12 @@ class AdminUserTest extends TestCase
         $admin = $this->admin();
 
         $this->actingAs($admin)->patch(route('admin.users.update', $user), [
-            'full_name' => '', 'full_name_kana' => '', 'employee_id' => '', 'email' => 'bad', 'phone_number' => str_repeat('1', 21),
+            'full_name' => '', 'full_name_kana' => '', 'email' => 'bad', 'phone_number' => str_repeat('1', 21),
         ])->assertRedirect(route('admin.users.show', $user))
-            ->assertSessionHasErrorsIn('updateUser', ['full_name', 'full_name_kana', 'employee_id', 'email', 'phone_number']);
+            ->assertSessionHasErrorsIn('updateUser', ['full_name', 'full_name_kana', 'email', 'phone_number']);
 
-        $this->actingAs($admin)->patch(route('admin.users.update', $user), $this->updateInput(['employee_id' => 'TAKEN', 'email' => 'taken@example.com']))
+        $this->actingAs($admin)->patch(route('admin.users.update', $user), $this->updateInput(['email' => 'taken@example.com']))
             ->assertSessionHasErrorsIn('updateUser', [
-                'employee_id' => 'この社員IDは既に使用されています。',
                 'email' => 'このメールアドレスは既に使用されています。',
             ]);
 

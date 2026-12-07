@@ -41,16 +41,18 @@ class AdminReceiptTest extends TestCase
         $this->actingAs($employee)->get(route('admin.receipts.index'))->assertRedirect(route('home'));
         $this->actingAs($employee)->get(route('admin.receipts.show', $receipt))->assertRedirect(route('home'));
         $this->actingAs($employee)->get(route('admin.receipts.image', $receipt))->assertRedirect(route('home'));
+        $this->actingAs($employee)->patch(route('admin.receipts.payment', $receipt), ['paid_on' => '2026-11-20'])
+            ->assertRedirect(route('home'));
         $this->actingAs($employee)->post(route('admin.receipts.approve', $receipt))->assertRedirect(route('home'));
         $this->actingAs($employee)->post(route('admin.receipts.reject', $receipt), ['rejection_comment' => 'x'])->assertRedirect(route('home'));
 
         $this->assertSame(Receipt::STATUS_PENDING, $receipt->fresh()->status);
     }
 
-    public function test_index_lists_newest_receipt_date_first_with_ten_per_page(): void
+    public function test_index_lists_newest_payment_date_first_with_ten_per_page(): void
     {
         foreach (range(1, 12) as $day) {
-            Receipt::factory()->create(['receipt_date' => sprintf('2026-11-%02d', $day)]);
+            Receipt::factory()->approved()->create(['paid_on' => sprintf('2026-11-%02d', $day)]);
         }
 
         $response = $this->actingAs($this->admin())->get(route('admin.receipts.index'));
@@ -63,15 +65,17 @@ class AdminReceiptTest extends TestCase
 
     public function test_index_filters_by_date_range_and_status_and_keeps_filters_in_page_links(): void
     {
-        Receipt::factory()->create(['receipt_date' => '2026-11-01']);
-        Receipt::factory()->create(['receipt_date' => '2026-11-10']);
-        Receipt::factory()->rejected()->create(['receipt_date' => '2026-11-10']);
-        Receipt::factory()->approved()->create(['receipt_date' => '2026-11-20']);
+        $unpaid = Receipt::factory()->create(['receipt_date' => '2026-11-10']);
+        $rejected = Receipt::factory()->rejected()->create(['receipt_date' => '2026-11-01', 'paid_on' => '2026-11-10']);
+        $paid = Receipt::factory()->approved()->create(['receipt_date' => '2026-11-10', 'paid_on' => '2026-11-20']);
 
         $admin = $this->admin();
 
-        $this->actingAs($admin)->get(route('admin.receipts.index', ['date_from' => '2026-11-05', 'date_to' => '2026-11-15']))
-            ->assertOk()->assertDontSee('2026/11/01')->assertDontSee('2026/11/20')->assertSee('2026/11/10');
+        $this->actingAs($admin)->get(route('admin.receipts.index', ['date_from' => '2026-11-10', 'date_to' => '2026-11-10']))
+            ->assertOk()->assertSee('2026/11/10')
+            ->assertSee(route('admin.receipts.show', $rejected), false)
+            ->assertDontSee(route('admin.receipts.show', $unpaid), false)
+            ->assertDontSee(route('admin.receipts.show', $paid), false);
 
         // 片方だけでも絞り込める
         $this->actingAs($admin)->get(route('admin.receipts.index', ['date_from' => '2026-11-15']))
@@ -79,6 +83,25 @@ class AdminReceiptTest extends TestCase
 
         $this->actingAs($admin)->get(route('admin.receipts.index', ['status' => Receipt::STATUS_APPROVED]))
             ->assertOk()->assertSee('2026/11/20')->assertDontSee('2026/11/10')->assertDontSee('2026/11/01');
+    }
+
+    public function test_admin_records_an_actual_payment_date_for_an_approved_receipt(): void
+    {
+        $approved = Receipt::factory()->approved()->create(['receipt_date' => '2026-11-10']);
+        $pending = Receipt::factory()->create();
+        $payment = ['paid_on' => '2026-11-18'];
+
+        $this->actingAs($this->admin())->from(route('admin.receipts.show', $approved))
+            ->patch(route('admin.receipts.payment', $approved), ['paid_on' => '2026-11-31'])
+            ->assertSessionHasErrors('paid_on');
+
+        $this->patch(route('admin.receipts.payment', $approved), $payment)
+            ->assertRedirect(route('admin.receipts.show', $approved))
+            ->assertSessionHas('status', '支払日を保存しました。');
+
+        $this->patch(route('admin.receipts.payment', $pending), $payment)->assertSessionHas('error');
+        $this->assertSame('2026-11-18', $approved->fresh()->paid_on->toDateString());
+        $this->assertNull($pending->fresh()->paid_on);
     }
 
     public function test_index_page_links_keep_the_filters(): void
@@ -200,6 +223,37 @@ class AdminReceiptTest extends TestCase
         $this->assertNotNull($receipt->reviewed_at);
     }
 
+    public function test_review_moves_receipts_between_status_lists_on_both_sides(): void
+    {
+        $employee = $this->employee();
+        $approved = Receipt::factory()->for($employee, 'user')->create();
+        $rejected = Receipt::factory()->for($employee, 'user')->create();
+
+        $this->actingAs($this->admin());
+        $this->get(route('admin.receipts.index', ['status' => Receipt::STATUS_PENDING]))
+            ->assertSee(route('admin.receipts.show', $approved), false)
+            ->assertSee(route('admin.receipts.show', $rejected), false);
+        $this->post(route('admin.receipts.approve', $approved))->assertRedirect(route('admin.receipts.index'));
+        $this->post(route('admin.receipts.reject', $rejected), ['rejection_comment' => '写真を確認できませんでした'])
+            ->assertRedirect(route('admin.receipts.index'));
+
+        foreach (['admin.receipts' => null, 'receipts' => $employee] as $namespace => $viewer) {
+            if ($viewer) {
+                $this->actingAs($viewer);
+            }
+
+            $approvedUrl = route($namespace.'.show', $approved);
+            $rejectedUrl = route($namespace.'.show', $rejected);
+            $this->get(route($namespace.'.index', ['status' => Receipt::STATUS_PENDING]))
+                ->assertOk()->assertDontSee($approvedUrl, false)->assertDontSee($rejectedUrl, false);
+            $this->get(route($namespace.'.index', ['status' => Receipt::STATUS_APPROVED]))
+                ->assertOk()->assertSee($approvedUrl, false)->assertDontSee($rejectedUrl, false);
+            $this->get(route($namespace.'.index', ['status' => Receipt::STATUS_REJECTED]))
+                ->assertOk()->assertSee($rejectedUrl, false)->assertDontSee($approvedUrl, false);
+            $this->get($rejectedUrl)->assertOk()->assertSee('写真を確認できませんでした');
+        }
+    }
+
     public function test_reject_requires_a_comment_up_to_500_characters_and_keeps_input(): void
     {
         $admin = $this->admin();
@@ -220,13 +274,20 @@ class AdminReceiptTest extends TestCase
         $this->assertSame(Receipt::STATUS_REJECTED, $receipt->fresh()->status);
     }
 
-    public function test_processed_receipts_cannot_be_changed_again(): void
+    public function test_only_an_explicit_rejection_can_change_an_approved_receipt(): void
     {
         $admin = $this->admin();
         $approved = Receipt::factory()->approved()->create();
         $rejected = Receipt::factory()->rejected('元の理由')->create();
 
-        $this->actingAs($admin)->post(route('admin.receipts.reject', $approved), ['rejection_comment' => '後から却下'])
+        $this->actingAs($admin)->get(route('admin.receipts.show', $approved))
+            ->assertSee('name="expected_status" value="approved"', false)
+            ->assertDontSee('id="open-approve"', false);
+
+        $this->actingAs($admin)->post(route('admin.receipts.reject', $approved), [
+            'expected_status' => Receipt::STATUS_PENDING,
+            'rejection_comment' => '古い画面からの操作',
+        ])
             ->assertRedirect(route('admin.receipts.show', $approved))
             ->assertSessionHas('error', 'この領収書はすでに処理済みです。');
         $this->actingAs($admin)->post(route('admin.receipts.approve', $rejected))
@@ -234,6 +295,12 @@ class AdminReceiptTest extends TestCase
 
         $this->assertSame(Receipt::STATUS_APPROVED, $approved->fresh()->status);
         $this->assertNull($approved->fresh()->rejection_comment);
+        $this->actingAs($admin)->post(route('admin.receipts.reject', $approved), [
+            'expected_status' => Receipt::STATUS_APPROVED,
+            'rejection_comment' => '再確認の結果、対象外',
+        ])->assertRedirect(route('admin.receipts.index'));
+        $this->assertSame(Receipt::STATUS_REJECTED, $approved->fresh()->status);
+        $this->assertSame('再確認の結果、対象外', $approved->fresh()->rejection_comment);
         $this->assertSame(Receipt::STATUS_REJECTED, $rejected->fresh()->status);
         $this->assertSame('元の理由', $rejected->fresh()->rejection_comment);
     }

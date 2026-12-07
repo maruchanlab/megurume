@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\DailyRecommendation;
 use Database\Seeders\AdminSeeder;
 use Database\Seeders\GenreSeeder;
 use Database\Seeders\SystemTestSeeder;
@@ -354,11 +355,10 @@ class SampleData
             DB::table('reviews')->where('id', DB::table('reviews')->min('id'))->update(['deleted_at' => $now]);
         }
 
-        $eligibleIds = DB::table('restaurants')->whereNull('deleted_at')
-            ->where('is_healthy_lunch_eligible', true)->orderBy('id')->pluck('id')->all();
+        $eligibleIds = DailyRecommendation::eligibleRestaurants()->orderBy('id')->pluck('id')->all();
         $recommendationDate = $now->copy()->setTimezone('Asia/Tokyo')->toDateString();
         foreach ($employeeIds as $index => $employeeId) {
-            for ($i = 0; $i < min(3, count($eligibleIds)); $i++) {
+            for ($i = 0; $i < min(DailyRecommendation::MAX_PER_DAY, count($eligibleIds)); $i++) {
                 DB::table('daily_recommendations')->insert([
                     'user_id' => $employeeId,
                     'restaurant_id' => $eligibleIds[($index + $i) % count($eligibleIds)],

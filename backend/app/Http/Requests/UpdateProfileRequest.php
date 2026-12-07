@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\User;
 use App\Rules\BcryptPassword;
+use App\Rules\NewPassword;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -24,7 +25,7 @@ class UpdateProfileRequest extends FormRequest
             'phone_number' => ['nullable', 'string', 'max:20'],
             'email' => ['bail', 'required', 'email', 'max:254', Rule::unique(User::class)->ignore($this->user())],
             'current_password' => ['bail', 'nullable', 'required_with:password,password_confirmation', 'string', new BcryptPassword],
-            'password' => ['bail', 'nullable', 'required_with:current_password,password_confirmation', 'string', new BcryptPassword, 'confirmed'],
+            'password' => ['bail', 'nullable', 'required_with:current_password,password_confirmation', 'string', new BcryptPassword, new NewPassword, 'confirmed'],
             'password_confirmation' => ['nullable', 'required_with:current_password,password', 'string'],
         ];
     }

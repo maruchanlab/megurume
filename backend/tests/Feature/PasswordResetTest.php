@@ -43,16 +43,16 @@ class PasswordResetTest extends TestCase
         $this->get($link)->assertOk()->assertSee('再設定する')->assertHeader('Referrer-Policy', 'no-referrer');
         $this->post(route('password.update'), [
             'token' => $token,
-            'password' => 'new-password',
+            'password' => 'New-password-1!',
             'password_confirmation' => 'different',
         ])->assertRedirect(route('password.reset', ['token' => $token]))
             ->assertSessionHasErrors('password')->assertSessionMissing('_old_input.token');
         $this->assertSame(5, $employee->fresh()->failed_login_attempts);
 
-        $data = ['token' => $token, 'password' => '1234', 'password_confirmation' => '1234'];
+        $data = ['token' => $token, 'password' => 'New-password-1!', 'password_confirmation' => 'New-password-1!'];
         $this->post(route('password.update'), $data)->assertRedirect(route('login'));
         $this->get(route('login'))->assertSee('パスワードを再設定しました。');
-        $this->assertTrue(Hash::check('1234', $employee->fresh()->password));
+        $this->assertTrue(Hash::check('New-password-1!', $employee->fresh()->password));
         $this->assertSame(0, $employee->fresh()->failed_login_attempts);
         $this->assertDatabaseMissing('password_reset_tokens', ['email' => $employee->email]);
 
@@ -60,32 +60,47 @@ class PasswordResetTest extends TestCase
         $this->post(route('password.update'), $data)->assertSessionHasErrors('password_reset');
 
         $this->post(route('login.store'), [
-            'employee_id' => $employee->employee_id, 'password' => '1234',
+            'employee_id' => $employee->employee_id, 'password' => 'New-password-1!',
         ])->assertRedirect(route('home'));
         $this->assertAuthenticatedAs($employee);
     }
 
-    public function test_expired_link_and_deleted_employee_cannot_reset_the_password(): void
+    public function test_reset_link_has_no_time_limit_but_cannot_reset_a_deleted_employee(): void
     {
-        config(['auth.passwords.users.expire' => 60]);
-        $expired = User::factory()->create(['failed_login_attempts' => 5]);
+        $active = User::factory()->create(['failed_login_attempts' => 5]);
+        $activeLink = $this->issueLink($active);
         $deleted = User::factory()->create();
-        $expiredLink = $this->issueLink($expired);
-        $this->travel(61)->minutes();
         $deletedLink = $this->issueLink($deleted);
         $deleted->delete();
 
-        foreach ([$expiredLink, $deletedLink] as $link) {
-            $this->get($link)->assertGone();
-            $this->post(route('password.update'), [
-                'token' => basename($link),
-                'password' => 'new-password',
-                'password_confirmation' => 'new-password',
-            ])->assertSessionHasErrors('password_reset');
-        }
-        $this->assertSame($expired->password, $expired->fresh()->password);
-        $this->assertSame(5, $expired->fresh()->failed_login_attempts);
+        $this->travel(30)->days();
+        $this->artisan('auth:clear-resets')->assertSuccessful();
+        $this->get($activeLink)->assertOk();
+        $this->post(route('password.update'), [
+            'token' => basename($activeLink),
+            'password' => 'New-password-1!',
+            'password_confirmation' => 'New-password-1!',
+        ])->assertRedirect(route('login'))->assertSessionHasNoErrors();
+        $this->assertSame(0, $active->fresh()->failed_login_attempts);
+
+        $this->get($deletedLink)->assertGone();
+        $this->post(route('password.update'), [
+            'token' => basename($deletedLink),
+            'password' => 'New-password-1!',
+            'password_confirmation' => 'New-password-1!',
+        ])->assertSessionHasErrors('password_reset');
         $this->assertSame($deleted->password, User::withTrashed()->findOrFail($deleted->id)->password);
+    }
+
+    public function test_reissuing_a_reset_link_revokes_the_previous_link(): void
+    {
+        $employee = User::factory()->create();
+        $previous = $this->issueLink($employee);
+        $this->travel(61)->seconds();
+        $current = $this->issueLink($employee);
+
+        $this->get($previous)->assertGone();
+        $this->get($current)->assertOk();
     }
 
     public function test_password_reset_ends_a_session_from_before_the_reset(): void
@@ -96,7 +111,7 @@ class PasswordResetTest extends TestCase
         $this->assertAuthenticatedAs($employee);
 
         $link = $this->issueLink($employee);
-        $this->assertTrue(app(PasswordResetService::class)->reset(basename($link), 'new-password'));
+        $this->assertTrue(app(PasswordResetService::class)->reset(basename($link), 'New-password-1!'));
 
         // 次のリクエストで、セッションから現在のユーザーを読み込み直す。
         Auth::forgetGuards();

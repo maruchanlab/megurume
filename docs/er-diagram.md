@@ -78,6 +78,7 @@ erDiagram
         int restaurant_id FK
         int amount
         date receipt_date
+        date paid_on "未払いはNULL"
         string image_key
         string status "pending / approved / rejected・初期値 pending"
         string rejection_comment "却下時必須・それ以外はNULL可"
@@ -121,4 +122,4 @@ erDiagram
 - `int` は基本設計書の `INT UNSIGNED` を表します。主キーと参照する外部キーの型は揃えます。
 - ジャンルは1〜5件とし、同一店舗の5列内で同じジャンルを重複させません。`genre_id_1` は必須の外部キーで、店舗の主キーではありません。
 - `failed_login_attempts` は必須・初期値0とし、主キーには含めません。
-- `password_reset_tokens` はLaravel標準構成です。`email` で対象ユーザーを照合し、外部キー制約は設定しません。有効期限はLaravelの設定で管理します。
+- `password_reset_tokens` はLaravel標準構成です。`email` で対象ユーザーを照合し、外部キー制約は設定しません。トークンは一度だけ使用できます。再発行やアカウント情報の変更で失効します。

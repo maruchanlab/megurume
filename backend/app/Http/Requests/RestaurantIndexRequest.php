@@ -34,6 +34,7 @@ class RestaurantIndexRequest extends FormRequest
             'price_to' => ['nullable', 'integer', Rule::in(Restaurant::PRICE_OPTIONS), ...($this->filled('price_from') ? ['gte:price_from'] : [])],
             'healthy_lunch' => ['nullable', 'boolean'],
             'favorite' => ['nullable', 'boolean'],
+            'deleted' => ['nullable', 'boolean'],
             'sort' => ['nullable', Rule::in(array_keys(self::SORTS))],
         ];
     }

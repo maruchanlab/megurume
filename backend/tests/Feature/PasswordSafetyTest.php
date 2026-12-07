@@ -121,12 +121,12 @@ class PasswordSafetyTest extends TestCase
 
     public function test_a_difference_in_the_last_allowed_byte_is_rejected(): void
     {
-        $user = $this->registerWithPassword(str_repeat('a', 71).'X');
+        $user = $this->registerWithPassword(str_repeat('a', 69).'1!X');
         $this->post(route('logout'))->assertRedirect(route('login'));
 
         $this->from(route('login'))->post(route('login.store'), [
             'employee_id' => $user->employee_id,
-            'password' => str_repeat('a', 71).'Y',
+            'password' => str_repeat('a', 69).'1!Y',
         ])->assertRedirect(route('login'))->assertSessionHasErrors([
             'employee_id' => '社員IDかパスワードが違います',
         ]);
@@ -143,7 +143,7 @@ class PasswordSafetyTest extends TestCase
             'employee_id' => $user->employee_id,
             'password' => 'password',
         ])->assertRedirect(route('login'))->assertSessionHasErrors([
-            'employee_id' => 'ログインが制限されています。管理者に連絡をしてください',
+            'employee_id' => 'アカウントがロックされています。管理者に連絡してください。',
         ]);
 
         $this->assertGuest();
@@ -153,9 +153,8 @@ class PasswordSafetyTest extends TestCase
     public static function validBoundaryPasswords(): array
     {
         return [
-            'ASCII: 72 bytes' => [str_repeat('a', 72)],
-            'Japanese: 24 characters, 72 bytes' => [str_repeat('あ', 24)],
-            'mixed: 26 characters, 72 bytes' => [str_repeat('あ', 23).'abc'],
+            'ASCII: 72 bytes' => [str_repeat('a', 70).'1!'],
+            'mixed: 26 characters, 72 bytes' => [str_repeat('あ', 23).'a1!'],
         ];
     }
 
@@ -168,6 +167,10 @@ class PasswordSafetyTest extends TestCase
             'NUL in middle' => ["abc\0def"],
             'NUL at start' => ["\0abcdef"],
             'NUL at end' => ["abcdef\0"],
+            'too short' => ['abcde1!'],
+            'missing ASCII letter' => ['あいうえおか1!'],
+            'missing digit' => ['abcdefg!'],
+            'missing symbol' => ['abcdefg1'],
         ];
     }
 

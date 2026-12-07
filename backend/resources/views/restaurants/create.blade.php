@@ -1,11 +1,7 @@
-<!DOCTYPE html>
-<html lang="ja">
-
-<head>
-    <meta charset="UTF-8">
-    <title>店舗情報登録</title>
-
-    <style>
+<x-layouts.app title="店舗情報登録">
+    @push('styles')
+        <style>
+            @scope (.restaurant-form) {
         .modal {
             position: fixed;
             inset: 0;
@@ -22,7 +18,8 @@
 
         .modal-content {
             position: relative;
-            width: 320px;
+            width: min(24rem, calc(100% - 2rem));
+            border-radius: 0.5rem;
             max-height: 80vh;
             overflow-y: auto;
             padding: 20px;
@@ -96,7 +93,7 @@
         }
 
         .selected-file-row input {
-            width: 220px;
+            width: min(220px, 100%);
         }
 
         .remove-file {
@@ -149,15 +146,9 @@
         }
 
         /* 店休日ボタン */
-        .closed-days-list {
-            display: flex;
-            gap: 5px;
-            margin-top: 8px;
-        }
-
         .closed-day-button {
-            width: 40px;
-            height: 40px;
+            width: 100%;
+            min-height: 44px;
             border: 1px solid #aaa;
             border-radius: 5px;
             background: white;
@@ -169,30 +160,6 @@
             background: #d6eaff;
             border-color: #4285c5;
             color: #17558c;
-        }
-
-        /* 画面全体 */
-        body {
-            margin: 0;
-            padding: 30px 16px;
-            background: #f5f6f8;
-            font-family: sans-serif;
-        }
-
-        .page-container {
-            max-width: 650px;
-            margin: 0 auto;
-            padding: 30px;
-            background: white;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-            box-sizing: border-box;
-        }
-
-        h1 {
-            text-align: center;
-            margin-top: 0;
-            margin-bottom: 30px;
         }
 
         /* 各入力項目 */
@@ -222,17 +189,6 @@
             display: block;
             width: 100%;
             max-width: 400px;
-        }
-
-        /* 価格帯 */
-        .price-range {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .price-range input[type="number"] {
-            width: 130px;
         }
 
         /* 登録・キャンセルボタン */
@@ -270,7 +226,7 @@
         }
 
         /* エラー表示 */
-        #createForm p:not(#genreError) {
+        #createForm p:not(#genreError):not(.photo-requirements) {
             color: red;
             margin-top: 5px;
             font-size: 14px;
@@ -287,24 +243,18 @@
 
         /* スマートフォン */
         @media (max-width: 600px) {
-            .page-container {
-                padding: 20px 15px;
-            }
-
-            .price-range {
-                flex-wrap: wrap;
-            }
-
             .form-actions {
                 gap: 15px;
             }
         }
-    </style>
-</head>
+            }
+        </style>
+    @endpush
 
-<body>
-    <main class="page-container">
-        <h1>店舗情報登録</h1>
+    <main class="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
+        <h1 class="border-b border-stone-300 pb-4 text-2xl font-semibold">店舗情報登録</h1>
+
+        <x-ui.panel class="restaurant-form">
 
         <form
             id="createForm"
@@ -365,7 +315,7 @@
             <div>
                 <label>店休日</label>
 
-                <div class="closed-days-list">
+                <div class="mt-2 grid max-w-xs grid-cols-7 gap-1 sm:gap-2">
                     @foreach (['月', '火', '水', '木', '金', '土', '日'] as $day)
                     <button
                         type="button"
@@ -393,11 +343,13 @@
             <div>
                 <label>価格帯</label>
 
-                <div class="price-range">
+                <div class="grid max-w-sm grid-cols-[auto_minmax(0,1fr)_auto_auto_minmax(0,1fr)] items-center gap-1 sm:gap-2">
                     <label for="price_min">￥</label>
                     <input
                         type="number"
                         id="price_min"
+                        aria-label="最低価格"
+                        class="w-full min-w-0"
                         name="price_min"
                         value="{{ old('price_min') }}"
                         min="0">
@@ -408,6 +360,8 @@
                     <input
                         type="number"
                         id="price_max"
+                        aria-label="最高価格"
+                        class="w-full min-w-0"
                         name="price_max"
                         value="{{ old('price_max') }}"
                         min="0">
@@ -484,16 +438,18 @@
                     type="file"
                     id="store_image"
                     name="store_image"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp"
                     hidden>
 
                 <!-- 写真選択用 -->
                 <input
                     type="file"
                     id="store_picker"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp"
                     hidden>
 
+                <p class="photo-requirements mt-1 text-sm text-stone-600">JPEG・PNG・WebP、1枚5 MiBまで</p>
+                <p id="restaurant-photo-error" data-restaurant-photo-error role="alert" class="mt-2 text-sm text-red-800" hidden></p>
                 @error('store_image')
                 <p>{{ $message }}</p>
                 @enderror
@@ -516,7 +472,7 @@
                     type="file"
                     id="food_images"
                     name="food_images[]"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp"
                     multiple
                     hidden>
 
@@ -524,7 +480,7 @@
                 <input
                     type="file"
                     id="food_picker"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp"
                     hidden>
 
                 @error('food_images')
@@ -557,6 +513,7 @@
                     <h3 id="modalTitle">写真</h3>
 
                     <!-- 写真プレビュー -->
+                    <p id="restaurant-photo-modal-error" data-restaurant-photo-error role="alert" class="mt-2 text-sm text-red-800" hidden></p>
                     <div class="preview-area">
                         <img
                             id="previewImage"
@@ -582,8 +539,12 @@
             </div>
 
         </form>
+        </x-ui.panel>
     </main>
-    <script>
+
+    @push('scripts')
+        <script src="{{ asset('js/restaurant-photo-input.js') }}"></script>
+        <script>
         const storeInput = document.getElementById('store_image');
         const foodInput = document.getElementById('food_images');
 
@@ -603,11 +564,12 @@
 
         // 写真選択画面を開く
         function openPhotoDialog(type) {
+            showRestaurantPhotoError();
             currentType = type;
 
             // 料理写真が5枚登録済みなら追加できない
             if (type === 'food' && foodFiles.length >= 5) {
-                alert('料理写真は最大5枚までです。');
+                showRestaurantPhotoError('料理写真は最大5枚までです。');
                 return;
             }
 
@@ -640,6 +602,9 @@
                 }
 
                 const selected = this.files[0];
+                if (!validateRestaurantPhoto(selected)) {
+                    return;
+                }
 
                 if (currentType === 'store') {
                     pendingStore = selected;
@@ -694,7 +659,7 @@
 
                 // 最大5枚まで追加
                 if (foodFiles.length >= 5) {
-                    alert('料理写真は最大5枚までです。');
+                    showRestaurantPhotoError('料理写真は最大5枚までです。');
                     return;
                 }
 
@@ -794,6 +759,7 @@
 
         // ポップアップを閉じる共通処理
         function closeModal() {
+            showRestaurantPhotoError();
             document.getElementById('photoModal').hidden = true;
 
             clearPreviewUrls();
@@ -889,7 +855,7 @@
         }
 
         // ジャンル未選択での送信を防ぐ
-        document.querySelector('form').addEventListener('submit', function(event) {
+        document.getElementById('createForm').addEventListener('submit', function(event) {
             if (selectedGenreIds.length === 0) {
                 event.preventDefault();
                 document.getElementById('genreError').textContent =
@@ -958,8 +924,6 @@
 
         initializeClosedDays();
         initializeGenres();
-    </script>
-
-</body>
-
-</html>
+        </script>
+    @endpush
+</x-layouts.app>

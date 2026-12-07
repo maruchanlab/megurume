@@ -39,6 +39,9 @@
                 {{ $restaurant->name }}
             @endif
         </h3>
+        @if ($restaurant->trashed())
+            <p class="text-sm font-semibold text-stone-700">削除済み店舗</p>
+        @endif
         <p class="text-sm font-medium">{{ $price }}</p>
         <p class="text-sm text-stone-700">{{ $names->implode('・') }}</p>
         <p class="text-sm text-stone-700">

@@ -19,7 +19,7 @@
         {{-- 絞り込み・並び替え --}}
         <x-ui.panel>
             <form method="GET" action="{{ route('admin.users.index') }}"
-                class="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
+                class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto] lg:items-end">
                 <x-ui.input label="絞り込み" type="search" id="keyword" name="keyword"
                     placeholder="氏名または社員IDを入力" maxlength="100"
                     :value="$filters['keyword'] ?? ''" />
@@ -33,6 +33,11 @@
                     </select>
                 </label>
 
+                <label class="flex min-h-11 items-center gap-2 text-sm font-semibold">
+                    <input type="checkbox" name="deleted" value="1" class="size-4 accent-stone-800"
+                        @checked($filters['deleted'] ?? false)>
+                    削除済みのみ
+                </label>
                 <x-ui.button type="submit">検索</x-ui.button>
             </form>
         </x-ui.panel>
@@ -56,21 +61,28 @@
                         @foreach ($users as $user)
                             <tr>
                                 {{-- 氏名・社員ID --}}
-                                <td class="px-4 py-2">{{ $user->full_name }}</td>
+                                <td class="px-4 py-2">
+                                    {{ $user->full_name }}
+                                    @if ($user->trashed())
+                                        <span class="ml-2 rounded bg-stone-100 px-2 py-1 text-xs text-stone-700">削除済み</span>
+                                    @endif
+                                </td>
                                 <td class="whitespace-nowrap px-4 py-2">{{ $user->employee_id }}</td>
 
                                 <td class="px-4 py-2">
                                     <div class="flex flex-wrap gap-2">
                                         {{-- 参照 --}}
-                                        <x-ui.button variant="secondary" :href="route('admin.users.show', $user)" class="whitespace-nowrap">参照</x-ui.button>
+                                        <x-ui.button variant="secondary" :href="route('admin.users.show', $user)" class="whitespace-nowrap"
+                                            aria-haspopup="dialog" data-open-detail>参照</x-ui.button>
 
-                                        {{-- 削除・パスワードリセット：確認ポップアップを開く --}}
+                                        @unless ($user->trashed())
                                         <x-ui.button variant="secondary" class="whitespace-nowrap" aria-haspopup="dialog"
                                             data-confirm="user-delete" :data-action="route('admin.users.destroy', $user)"
                                             :data-name="$user->full_name">削除</x-ui.button>
                                         <x-ui.button variant="secondary" class="whitespace-nowrap" aria-haspopup="dialog"
                                             data-confirm="user-password-reset" :data-action="route('admin.users.password-reset.store', $user)"
                                             :data-name="$user->full_name">パスワードリセット</x-ui.button>
+                                        @endunless
                                     </div>
                                 </td>
                             </tr>
@@ -117,9 +129,11 @@
         </dialog>
 
         @include('admin.users.confirm-dialogs')
+        <x-ui.detail-dialog title="ユーザー参照" />
     </main>
 
     @push('scripts')
+        <script src="{{ asset('js/admin-user-edit.js') }}" defer></script>
         <script>
             const userCreate = document.getElementById('user-create');
             document.getElementById('open-user-create').addEventListener('click', () => userCreate.showModal());
