@@ -271,7 +271,7 @@ class RestaurantController extends Controller
             // 店舗情報を更新
             $restaurant->fill($data);
             $restaurant->save();
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             // 更新に失敗した場合、新しく保存した写真を削除
             Storage::disk('public')->delete($newlyStoredFiles);
 

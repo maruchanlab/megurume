@@ -82,11 +82,6 @@ Route::middleware(['auth', 'auth.session', 'cache.headers:private;no_store'])->g
             ->name('restaurants.store');
     });
     Route::middleware(EnsureEmployee::class)->group(function () {
-        // 店舗登録画面
-        Route::get('/restaurants/create', [RestaurantController::class, 'create'])
-            ->name('restaurants.create');
-        Route::post('/restaurants', [RestaurantController::class, 'store'])
-            ->name('restaurants.store');
         Route::controller(EmployeeReceiptController::class)->prefix('receipts')->name('receipts.')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('/create', 'create')->name('create');
