@@ -98,16 +98,16 @@
 
             <p>店休日：{{ $restaurant->closed_days ?? '未設定' }}</p>
 
-                       @php
-                $min = $restaurant->price_min;
-                $max = $restaurant->price_max;
+            @php
+            $min = $restaurant->price_min;
+            $max = $restaurant->price_max;
 
-                $price = match (true) {
-                    $min !== null && $max !== null => '¥'.number_format($min).'〜¥'.number_format($max),
-                    $min !== null => '¥'.number_format($min).'〜',
-                    $max !== null => '〜¥'.number_format($max),
-                    default => '未設定',
-                };
+            $price = match (true) {
+            $min !== null && $max !== null => '¥'.number_format($min).'〜¥'.number_format($max),
+            $min !== null => '¥'.number_format($min).'〜',
+            $max !== null => '〜¥'.number_format($max),
+            default => '未設定',
+            };
             @endphp
 
             <p>価格帯：{{ $price }}</p>
@@ -118,20 +118,29 @@
                 {{ $restaurant->is_healthy_lunch_eligible ? '有' : '無' }}
             </p>
             {{-- 平均評価 --}}
-            <p>
-                評価：
+            <div class="flex items-center gap-2">
+                <span>評価：</span>
+
                 @if ($averageRating !== null)
-                @for ($i = 1; $i <= 5; $i++)
-                    @if ($i <=round($averageRating))
-                    ★
-                    @else
-                    ☆
-                    @endif
-                    @endfor
-                    @else
-                    評価なし
-                    @endif
-                    </p>
+                <span class="inline-flex text-xl leading-none" aria-hidden="true">
+                    @for ($i = 1; $i <= 5; $i++)
+                        @php
+                        $fill = max(0, min(1, round($averageRating, 1) - ($i - 1))) * 100;
+                        @endphp
+
+                        <span class="relative inline-block">
+                        <span class="text-amber-500">☆</span>
+                        <span class="absolute inset-0 overflow-hidden whitespace-nowrap text-amber-500"
+                            style="width: {{ $fill }}%;">★</span>
+                </span>
+                @endfor
+                </span>
+
+                <span>{{ number_format($averageRating, 1) }}</span>
+                @else
+                <span>評価なし</span>
+                @endif
+            </div>
 
         </div>
 
@@ -224,9 +233,9 @@
             @else
 
             @if ($errors->getBag('reviewCreate')->any())
-                <p role="alert" class="mb-4 text-sm text-red-600">
-                    この店舗には既に口コミを登録しています。
-                </p>
+            <p role="alert" class="mb-4 text-sm text-red-600">
+                この店舗には既に口コミを登録しています。
+            </p>
             @endif
 
             <x-ui.button id="open-review-edit" class="mb-4">
