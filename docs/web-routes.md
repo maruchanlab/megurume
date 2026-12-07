@@ -52,12 +52,12 @@
 
 | メソッド | URL | ルート名 | 対象 | 状況 |
 | --- | --- | --- | --- | --- |
-| GET | `/admin/users` | `admin.users.index` | ユーザー一覧 | 案 |
-| POST | `/admin/users` | `admin.users.store` | ユーザー登録 | 案 |
-| GET | `/admin/users/{user}` | `admin.users.show` | ユーザー参照 | 案 |
-| PATCH | `/admin/users/{user}` | `admin.users.update` | ユーザー編集 | 案 |
-| DELETE | `/admin/users/{user}` | `admin.users.destroy` | ユーザー削除 | 案 |
-| POST | `/admin/users/{user}/password-reset` | `admin.users.password-reset.store` | 再設定メール送信 | 案 |
+| GET | `/admin/users` | `admin.users.index` | ユーザー一覧 | 実装済み |
+| POST | `/admin/users` | `admin.users.store` | ユーザー登録 | 実装済み |
+| GET | `/admin/users/{user}` | `admin.users.show` | ユーザー参照 | 実装済み |
+| PATCH | `/admin/users/{user}` | `admin.users.update` | ユーザー編集 | 実装済み |
+| DELETE | `/admin/users/{user}` | `admin.users.destroy` | ユーザー削除 | 実装済み |
+| POST | `/admin/users/{user}/password-reset` | `admin.users.password-reset.store` | 再設定メール送信 | 実装済み |
 | GET | `/admin/receipts` | `admin.receipts.index` | 全社員の領収書一覧 | 作業中 |
 | GET | `/admin/receipts/{receipt}` | `admin.receipts.show` | 領収書詳細 | 作業中 |
 | GET | `/admin/receipts/{receipt}/image` | `admin.receipts.image` | 領収書画像 | 作業中 |
