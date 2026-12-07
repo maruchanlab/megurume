@@ -14,6 +14,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+use Throwable;
 
 class RestaurantController extends Controller
 {
@@ -100,35 +102,37 @@ class RestaurantController extends Controller
      */
     public function store(StoreRestaurantRequest $request): RedirectResponse
     {
-        // 入力内容を取得
         $data = $request->validated();
-
-        // 店舗写真を保存
-        if ($request->hasFile('store_image')) {
-            $data['store_image'] = $request->file('store_image')
-                ->store('restaurants', 'public');
-        }
-
-        // 料理写真を取得
-        $foodImages = $request->file('food_images', []);
-
-        // 料理写真の配列を登録データから除外
         unset($data['food_images']);
-
-        // 料理写真を1枚ずつ保存
-        foreach ($foodImages as $index => $image) {
-            $column = 'food_image_'.($index + 1);
-
-            $data[$column] = $image->store(
-                'restaurants',
-                'public'
-            );
+        $photos = [];
+        if ($request->hasFile('store_image')) {
+            $photos['store_image'] = $request->file('store_image');
+        }
+        foreach ($request->file('food_images', []) as $index => $photo) {
+            $photos['food_image_'.($index + 1)] = $photo;
         }
 
-        // 店舗情報を登録
-        $restaurant = new Restaurant($data);
-        $restaurant->created_by = $request->user()->id;
-        $restaurant->save();
+        $saved = [];
+        try {
+            foreach ($photos as $column => $photo) {
+                $path = $photo->store('restaurants', 'public');
+                if ($path === false) {
+                    throw new RuntimeException('店舗の写真を保存できませんでした。');
+                }
+                $saved[$column] = $path;
+            }
+
+            $restaurant = new Restaurant(array_replace($data, $saved));
+            $restaurant->created_by = $request->user()->id;
+            if (! $restaurant->saveOrFail()) {
+                throw new RuntimeException('店舗情報を登録できませんでした。');
+            }
+        } catch (Throwable $exception) {
+            if ($saved !== [] && ! Storage::disk('public')->delete(array_values($saved))) {
+                report(new RuntimeException('登録失敗後の店舗写真を削除できませんでした。'));
+            }
+            throw $exception;
+        }
 
         return redirect()
             ->route('home')
