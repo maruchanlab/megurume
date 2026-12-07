@@ -84,6 +84,9 @@ class LoginController extends Controller
         Auth::login($user);
 
         $request->session()->regenerate();
+        // auth.session が、ログイン直後に再設定された場合も古いセッションを検出できるようにする。
+        $guard = Auth::getDefaultDriver();
+        $request->session()->put('password_hash_'.$guard, Auth::guard($guard)->hashPasswordForCookie($user->getAuthPassword()));
 
         // 初回登録が終わっていない社員は登録画面へ
         if ($user->role === 'employee') {

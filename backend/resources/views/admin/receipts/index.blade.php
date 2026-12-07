@@ -1,0 +1,78 @@
+<x-layouts.app title="領収書提出一覧">
+    <main class="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
+        <h1 class="border-b border-stone-300 pb-4 text-2xl font-semibold">領収書提出一覧</h1>
+
+        @if (session('status'))
+            <x-ui.alert tone="success">{{ session('status') }}</x-ui.alert>
+        @endif
+
+        @if ($errors->any())
+            <x-ui.alert tone="error">
+                <ul>
+                    @foreach ($errors->all() as $message)
+                        <li>{{ $message }}</li>
+                    @endforeach
+                </ul>
+            </x-ui.alert>
+        @endif
+
+        <x-ui.panel>
+            <form method="GET" action="{{ route('admin.receipts.index') }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
+                <x-ui.input label="支払日（開始）" type="date" id="date_from" name="date_from"
+                    :value="$filters['date_from'] ?? ''" />
+                <x-ui.input label="支払日（終了）" type="date" id="date_to" name="date_to"
+                    :value="$filters['date_to'] ?? ''" />
+
+                <label for="status" class="grid gap-1.5 text-sm font-semibold text-stone-800">
+                    承認状態
+                    <select id="status" name="status" class="min-h-11 rounded-md border border-stone-400 bg-white px-3 font-normal">
+                        <option value="">すべて</option>
+                        @foreach ([\App\Models\Receipt::STATUS_PENDING => '未承認', \App\Models\Receipt::STATUS_APPROVED => '承認', \App\Models\Receipt::STATUS_REJECTED => '却下'] as $value => $label)
+                            <option value="{{ $value }}" @selected(($filters['status'] ?? null) === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </label>
+
+                <x-ui.button type="submit">絞り込む</x-ui.button>
+            </form>
+        </x-ui.panel>
+
+        @if ($receipts->isEmpty())
+            <x-ui.panel>該当する領収書はありません。</x-ui.panel>
+        @else
+            <div class="overflow-x-auto rounded-md border border-stone-300 bg-white">
+                <table class="w-full text-left text-sm">
+                    <thead class="border-b border-stone-300 bg-stone-100">
+                        <tr>
+                            <th scope="col" class="px-4 py-3">提出者</th>
+                            <th scope="col" class="whitespace-nowrap px-4 py-3">支払日</th>
+                            <th scope="col" class="whitespace-nowrap px-4 py-3">承認状態</th>
+                            <th scope="col" class="px-4 py-3">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-stone-200">
+                        @foreach ($receipts as $receipt)
+                            <tr>
+                                {{-- 削除済みの提出者も、削除前の氏名をそのまま表示する --}}
+                                <td class="px-4 py-2">{{ $receipt->user->full_name }}</td>
+                                <td class="whitespace-nowrap px-4 py-2">{{ $receipt->receipt_date->format('Y/m/d') }}</td>
+                                <td class="whitespace-nowrap px-4 py-2">
+                                    @switch($receipt->status)
+                                        @case(\App\Models\Receipt::STATUS_APPROVED) 承認 @break
+                                        @case(\App\Models\Receipt::STATUS_REJECTED) 却下 @break
+                                        @default 未承認
+                                    @endswitch
+                                </td>
+                                <td class="px-4 py-2">
+                                    <x-ui.button variant="secondary" :href="route('admin.receipts.show', $receipt)" class="whitespace-nowrap">確認</x-ui.button>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+
+            {{ $receipts->links() }}
+        @endif
+    </main>
+</x-layouts.app>

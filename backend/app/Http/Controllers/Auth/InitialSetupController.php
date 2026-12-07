@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class InitialSetupController extends Controller
@@ -38,14 +39,20 @@ class InitialSetupController extends Controller
 
         $data = $request->validated();
 
-        $user->full_name_kana = $data['full_name_kana'];
-        $user->phone_number = $data['phone_number'];
-        $user->username = $data['username'];
-        // 入力がハッシュ形式の文字列でも、入力されたパスワードとしてハッシュ化する。
-        $user->password = Hash::make($data['password']);
-        $user->is_initial_setup_completed = true;
+        DB::transaction(function () use ($user, $data): void {
+            $current = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+            abort_unless($current->role === 'employee' && ! $current->is_initial_setup_completed, 403);
 
-        $user->save();
+            $current->full_name_kana = $data['full_name_kana'];
+            $current->phone_number = $data['phone_number'];
+            $current->username = $data['username'];
+            // 入力がハッシュ形式の文字列でも、入力されたパスワードとしてハッシュ化する。
+            $current->password = Hash::make($data['password']);
+            $current->is_initial_setup_completed = true;
+            $current->save();
+        });
+        $user->refresh();
+        $request->session()->regenerate(true);
 
         return redirect()->route('home');
     }

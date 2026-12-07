@@ -377,6 +377,21 @@ class RestaurantIndexTest extends TestCase
         $this->assertCount(2, DailyRecommendation::todayFor($this->employee));
     }
 
+    public function test_recommendations_keep_valid_slots_and_replace_a_store_that_lost_eligibility(): void
+    {
+        Restaurant::factory()->healthyLunch()->count(4)->create();
+        $original = DailyRecommendation::todayFor($this->employee);
+        $removed = $original->first();
+        $removed->restaurant->update(['is_healthy_lunch_eligible' => false]);
+
+        $updated = DailyRecommendation::todayFor($this->employee);
+
+        $this->assertCount(3, $updated);
+        $this->assertSame([1, 2, 3], $updated->pluck('display_order')->all());
+        $this->assertNotContains($removed->restaurant_id, $updated->pluck('restaurant_id')->all());
+        $this->assertSame($original->pluck('restaurant_id')->slice(1)->all(), $updated->pluck('restaurant_id')->slice(1)->all());
+    }
+
     public function test_no_recommendation_section_without_healthy_lunch_restaurants(): void
     {
         Restaurant::factory()->create();
