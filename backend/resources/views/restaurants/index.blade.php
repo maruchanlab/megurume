@@ -97,7 +97,7 @@
                                 :is-favorite="in_array($restaurant->id, $favoriteIds, true)" />
                         @endforeach
                     </div>
-                    {{ $restaurants->links() }}
+                    {{ $restaurants->links('restaurants.pagination') }}
                 @else
                     <p class="rounded-md border border-stone-300 bg-white p-5 text-stone-700">条件に合う店舗がありません。</p>
                 @endif

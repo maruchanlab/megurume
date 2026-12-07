@@ -400,4 +400,38 @@ class RestaurantIndexTest extends TestCase
             ->assertDontSee('今日のおすすめ');
         $this->assertDatabaseCount('daily_recommendations', 0);
     }
+
+    public function test_price_validation_message_is_displayed_in_japanese(): void
+    {
+        $this->actingAs($this->employee)
+            ->from(route('restaurants.index'))
+            ->get(route('restaurants.index', [
+                'price_from' => 2500,
+                'price_to' => 500,
+            ]))
+            ->assertRedirect(route('restaurants.index'))
+            ->assertSessionHasErrors([
+                'price_to' => '価格帯の上限は、下限以上の金額を指定してください。',
+            ]);
+
+        $this->get(route('restaurants.index'))
+            ->assertOk()
+            ->assertSee('価格帯の上限は、下限以上の金額を指定してください。');
+    }
+
+    public function test_pagination_is_displayed_in_japanese(): void
+    {
+        Restaurant::factory()->count(31)->create();
+
+        $this->actingAs($this->employee)
+            ->get(route('restaurants.index'))
+            ->assertOk()
+            ->assertSeeText('全31件中')
+            ->assertSeeText('件を表示')
+            ->assertSeeText('前へ')
+            ->assertSeeText('次へ')
+            ->assertDontSeeText('Showing')
+            ->assertDontSeeText('Previous')
+            ->assertDontSeeText('Next');
+    }
 }

@@ -41,6 +41,27 @@ class RestaurantIndexRequest extends FormRequest
     /**
      * @return array<string, string>
      */
+    public function messages(): array
+    {
+        return [
+            'keyword.string' => '店舗名は文字列で入力してください。',
+            'keyword.max' => '店舗名は150文字以内で入力してください。',
+            'genre.integer' => '正しいジャンルを選択してください。',
+            'genre.exists' => '指定されたジャンルは存在しません。',
+            'price_from.integer' => '価格帯の下限は整数で指定してください。',
+            'price_from.in' => '価格帯の下限は選択肢から指定してください。',
+            'price_to.integer' => '価格帯の上限は整数で指定してください。',
+            'price_to.in' => '価格帯の上限は選択肢から指定してください。',
+            'price_to.gte' => '価格帯の上限は、下限以上の金額を指定してください。',
+            'healthy_lunch.boolean' => '健康ランチ手当の指定が正しくありません。',
+            'favorite.boolean' => 'お気に入りの指定が正しくありません。',
+            'sort.in' => '正しい並び替え方法を選択してください。',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
     public function attributes(): array
     {
         return [
@@ -50,10 +71,5 @@ class RestaurantIndexRequest extends FormRequest
             'price_to' => '価格帯の上限',
             'sort' => '並び替え',
         ];
-    }
-
-    public function messages(): array
-    {
-        return ['price_to.gte' => '価格帯の上限は下限以上にしてください。'];
     }
 }
