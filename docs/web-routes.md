@@ -9,7 +9,7 @@
 | GET | `/login` | `login` | ログイン画面 | main |
 | POST | `/login` | `login.store` | ログイン処理 | main |
 | POST | `/logout` | `logout` | ログイン済みユーザー | main |
-| GET | `/` | `home` | 社員は店舗一覧へ。管理者は確認用ホーム | 社員ホーム統合 |
+| GET | `/` | `home` | 社員と管理者のトップ。店舗一覧・検索・絞り込み・今日のおすすめ | 実装済み |
 | GET | `/initial-setup` | `initial-setup` | 初回登録未完了の社員 | main |
 | PUT | `/initial-setup` | `initial-setup.update` | 初回登録未完了の社員 | main |
 | GET | `/profile` | `profile.show` | 初回登録を終えた社員本人のマイページ | 作業中 |
