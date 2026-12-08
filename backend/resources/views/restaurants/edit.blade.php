@@ -158,10 +158,6 @@
             object-fit: cover;
         }
 
-        .error {
-            color: red;
-        }
-
         /* 各入力項目 */
         #editForm>div:not(.modal) {
             margin-bottom: 22px;
@@ -204,79 +200,6 @@
         /* 写真選択ボタン */
         #editForm button:not(.closed-day-button):not(.genre-option):not(.genre-select-button) {
             cursor: pointer;
-        }
-
-        /* 編集・キャンセル・削除ボタン */
-        .form-actions {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-top: 35px;
-            padding-top: 20px;
-            border-top: 1px solid #ddd;
-        }
-
-        /* キャンセル */
-        .form-actions-left a {
-            color: #666;
-            text-decoration: none;
-            font-size: 14px;
-        }
-
-        .form-actions-left a:hover {
-            text-decoration: underline;
-        }
-
-        /* 編集・削除 */
-        .form-actions-right {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        /* 編集・削除ボタン */
-        .form-actions-right>button,
-        .form-actions-right form>button {
-            padding: 10px 24px;
-            border: 1px solid #888;
-            border-radius: 5px;
-            background: white;
-            color: #333;
-            font-size: 15px;
-            cursor: pointer;
-        }
-
-        /* 編集・削除ボタンのホバー */
-        .form-actions-right>button:hover,
-        .form-actions-right form>button:hover {
-            background: #eee;
-        }
-
-        /* 削除ボタン */
-        .form-actions .delete-button {
-            color: #d33;
-            border-color: #d33;
-        }
-
-        .form-actions .delete-button:hover {
-            background: #fff0f0;
-        }
-
-        /* 削除フォーム */
-        .form-actions form {
-            margin: 0;
-        }
-
-        /* エラー */
-        .error {
-            margin-top: 5px;
-        }
-
-        /* スマートフォン */
-        @media (max-width: 600px) {
-            .form-actions {
-                flex-wrap: wrap;
-            }
         }
 
         /* 必須マーク */
@@ -325,19 +248,18 @@
         </style>
     @endpush
 
-    <main class="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
-        <h1 class="border-b border-stone-300 pb-4 text-2xl font-semibold">店舗情報編集・削除</h1>
+    <main class="mx-auto max-w-3xl space-y-5 px-4 py-8 sm:px-6 sm:py-12">
+        <x-ui.page-heading>店舗情報編集・削除</x-ui.page-heading>
 
         <x-ui.panel class="restaurant-form">
 
         @if ($errors->any())
-        <div class="error">
-            <p>入力内容を確認してください。</p>
-
-            @foreach ($errors->all() as $error)
-            <p>{{ $error }}</p>
-            @endforeach
-        </div>
+            <x-ui.alert tone="error" class="mb-4">
+                <span class="block font-semibold">入力内容を確認してください。</span>
+                @foreach ($errors->all() as $error)
+                    <span class="block">{{ $error }}</span>
+                @endforeach
+            </x-ui.alert>
         @endif
 
         <form
@@ -361,7 +283,7 @@
                     maxlength="150"
                     required>
                 @error('name')
-                <p class="error">{{ $message }}</p>
+                <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -378,7 +300,7 @@
                     maxlength="255"
                     required>
                 @error('address')
-                <p class="error">{{ $message }}</p>
+                <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -392,7 +314,7 @@
                     value="{{ old('phone_number', $restaurant->phone_number) }}"
                     maxlength="20">
                 @error('phone_number')
-                <p class="error">{{ $message }}</p>
+                <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -419,7 +341,7 @@
                     value="{{ old('closed_days', $restaurant->closed_days) }}">
 
                 @error('closed_days')
-                <p class="error">{{ $message }}</p>
+                <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -452,11 +374,11 @@
                 </div>
 
                 @error('price_min')
-                <p class="error">{{ $message }}</p>
+                <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
 
                 @error('price_max')
-                <p class="error">{{ $message }}</p>
+                <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -496,11 +418,11 @@
                     value="{{ old('genre_id_' . $i, $restaurant->{'genre_id_' . $i}) }}">
 
                     @error('genre_id_' . $i)
-                    <p class="error">{{ $message }}</p>
+                    <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
                     @enderror
                     @endfor
 
-                    <p id="genreError" class="error"></p>
+                    <p id="genreError" class="mt-1 text-sm text-red-800" aria-live="polite"></p>
             </div>
 
             <!-- 健康ランチ手当 -->
@@ -597,7 +519,7 @@
                 <p class="photo-requirements mt-1 text-sm text-stone-600">JPEG・PNG・WebP、1枚5 MiBまで</p>
                 <p id="restaurant-photo-error" data-restaurant-photo-error role="alert" class="mt-2 text-sm text-red-800" hidden></p>
                 @error('store_image')
-                <p class="error">{{ $message }}</p>
+                <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -666,11 +588,11 @@
                     hidden>
 
                 @error('food_images')
-                <p class="error">{{ $message }}</p>
+                <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
 
                 @error('food_images.*')
-                <p class="error">{{ $message }}</p>
+                <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -739,21 +661,14 @@
         </form>
 
         <!-- 編集・キャンセル・削除ボタン -->
-        <div class="form-actions">
+        <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-4">
 
             <!-- 左側：キャンセル -->
-            <div class="form-actions-left">
-                <a href="{{ route('home') }}">
-                    キャンセル
-                </a>
-            </div>
+            <x-ui.button variant="secondary" :href="route('home')">キャンセル</x-ui.button>
 
             <!-- 右側：編集・削除 -->
-            <div class="form-actions-right">
-
-                <button type="button" onclick="openEditModal()">
-                    編集
-                </button>
+            <div class="flex flex-wrap items-center gap-3">
+                <x-ui.button onclick="openEditModal()">編集</x-ui.button>
 
                 <!-- 削除フォーム -->
                 <form
@@ -763,12 +678,7 @@
                     @csrf
                     @method('DELETE')
 
-                    <button
-                        type="button"
-                        class="delete-button"
-                        onclick="openDeleteModal()">
-                        削除
-                    </button>
+                    <x-ui.button variant="danger" onclick="openDeleteModal()">削除</x-ui.button>
 
                     <!-- 削除確認ポップアップ -->
                     <div id="deleteModal" class="modal" hidden>
@@ -781,7 +691,7 @@
                                 ×
                             </button>
 
-                            <p>この店舗情報を削除します。</p>
+                            <p class="wrap-anywhere">「{{ $restaurant->name }}」の店舗情報を削除します。</p>
 
                             <div class="modal-buttons">
                                 <button type="button" onclick="closeDeleteModal()">
@@ -1047,7 +957,7 @@
 
                 clearPreviewUrls();
 
-                document.getElementById('previewImage').src = '';
+                document.getElementById('previewImage').removeAttribute('src');
 
                 pendingStore = null;
                 pendingFood = null;

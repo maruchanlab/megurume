@@ -1,7 +1,7 @@
 <x-layouts.app title="ユーザー登録" :show-menu="false">
     <main class="mx-auto max-w-3xl space-y-5 px-4 py-8 sm:px-6 sm:py-12">
         <header>
-            <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">ユーザー登録</h1>
+            <x-ui.page-heading>ユーザー登録</x-ui.page-heading>
         </header>
 
         <x-ui.panel>

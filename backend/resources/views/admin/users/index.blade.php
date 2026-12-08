@@ -1,8 +1,8 @@
 {{-- 管理者のユーザー一覧画面（基本設計書：画面設計(ユーザ一覧画面)（管理者）） --}}
 <x-layouts.app title="ユーザー一覧">
-    <main class="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
+    <main class="mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-6 sm:py-12">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-300 pb-4">
-            <h1 class="text-2xl font-semibold">ユーザー一覧</h1>
+            <x-ui.page-heading>ユーザー一覧</x-ui.page-heading>
 
             {{-- ユーザー登録：登録ポップアップを開く --}}
             <x-ui.button id="open-user-create" aria-haspopup="dialog">＋ユーザー登録</x-ui.button>

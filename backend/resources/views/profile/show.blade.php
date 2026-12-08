@@ -15,7 +15,7 @@
     @endphp
 
     <main class="mx-auto max-w-3xl space-y-5 px-4 py-8 sm:px-6 sm:py-12">
-        <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">マイページ</h1>
+        <x-ui.page-heading>マイページ</x-ui.page-heading>
 
         @if (session('status'))
             <x-ui.alert tone="success">{{ session('status') }}</x-ui.alert>

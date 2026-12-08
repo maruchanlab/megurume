@@ -10,9 +10,9 @@
         };
     @endphp
 
-    <main class="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
+    <main class="mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-6 sm:py-12">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-300 pb-4">
-            <h1 class="text-2xl font-semibold">店舗情報詳細</h1>
+            <x-ui.page-heading>店舗情報詳細</x-ui.page-heading>
             <x-ui.button variant="secondary" :href="route('home', $restaurant->trashed() ? ['deleted' => 1] : [])">一覧へ戻る</x-ui.button>
         </div>
 

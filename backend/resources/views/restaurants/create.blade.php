@@ -191,47 +191,6 @@
             max-width: 400px;
         }
 
-        /* 登録・キャンセルボタン */
-        .form-actions {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-top: 35px;
-            padding-top: 20px;
-            border-top: 1px solid #ddd;
-        }
-
-        .form-actions a {
-            color: #666;
-            text-decoration: none;
-            font-size: 14px;
-        }
-
-        .form-actions a:hover {
-            text-decoration: underline;
-        }
-
-        .form-actions button {
-            padding: 10px 24px;
-            border: 1px solid #888;
-            border-radius: 5px;
-            background: white;
-            color: #333;
-            font-size: 15px;
-            cursor: pointer;
-        }
-
-        .form-actions button:hover {
-            background: #eee;
-        }
-
-        /* エラー表示 */
-        #createForm p:not(#genreError):not(.photo-requirements) {
-            color: red;
-            margin-top: 5px;
-            font-size: 14px;
-        }
-
         /* 必須マーク */
         .required-mark {
             color: red;
@@ -241,18 +200,12 @@
             margin-left: 3px;
         }
 
-        /* スマートフォン */
-        @media (max-width: 600px) {
-            .form-actions {
-                gap: 15px;
-            }
-        }
             }
         </style>
     @endpush
 
-    <main class="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
-        <h1 class="border-b border-stone-300 pb-4 text-2xl font-semibold">店舗情報登録</h1>
+    <main class="mx-auto max-w-3xl space-y-5 px-4 py-8 sm:px-6 sm:py-12">
+        <x-ui.page-heading>店舗情報登録</x-ui.page-heading>
 
         <x-ui.panel class="restaurant-form">
 
@@ -276,7 +229,7 @@
                     maxlength="150"
                     required>
                 @error('name')
-                <p>{{ $message }}</p>
+                <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -293,7 +246,7 @@
                     maxlength="255"
                     required>
                 @error('address')
-                <p>{{ $message }}</p>
+                <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -307,7 +260,7 @@
                     value="{{ old('phone_number') }}"
                     maxlength="20">
                 @error('phone_number')
-                <p>{{ $message }}</p>
+                <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -335,7 +288,7 @@
                     value="{{ old('closed_days') }}">
 
                 @error('closed_days')
-                <p>{{ $message }}</p>
+                <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -368,11 +321,11 @@
                 </div>
 
                 @error('price_min')
-                <p>{{ $message }}</p>
+                <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
 
                 @error('price_max')
-                <p>{{ $message }}</p>
+                <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -414,11 +367,11 @@
                     value="{{ old('genre_id_' . $i) }}">
 
                     @error('genre_id_' . $i)
-                    <p>{{ $message }}</p>
+                    <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
                     @enderror
                     @endfor
 
-                    <p id="genreError" style="color: red;"></p>
+                    <p id="genreError" class="mt-1 text-sm text-red-800" aria-live="polite"></p>
             </div>
 
             <!-- 店舗写真 -->
@@ -451,7 +404,7 @@
                 <p class="photo-requirements mt-1 text-sm text-stone-600">JPEG・PNG・WebP、1枚5 MiBまで</p>
                 <p id="restaurant-photo-error" data-restaurant-photo-error role="alert" class="mt-2 text-sm text-red-800" hidden></p>
                 @error('store_image')
-                <p>{{ $message }}</p>
+                <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -484,19 +437,18 @@
                     hidden>
 
                 @error('food_images')
-                <p>{{ $message }}</p>
+                <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
 
                 @error('food_images.*')
-                <p>{{ $message }}</p>
+                <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
             </div>
 
             <!-- 登録・キャンセルボタン -->
-            <div class="form-actions">
-                <a href="{{ route('home') }}">キャンセル</a>
-
-                <button type="submit">登録</button>
+            <div class="mt-6 flex flex-wrap justify-between gap-3 border-t border-stone-200 pt-4">
+                <x-ui.button variant="secondary" :href="route('home')">キャンセル</x-ui.button>
+                <x-ui.button type="submit">登録</x-ui.button>
             </div>
 
             <!-- 写真確認ポップアップ -->
@@ -764,8 +716,7 @@
 
             clearPreviewUrls();
 
-            document.getElementById('previewImage').src = '';
-            document.getElementById('foodPreview').innerHTML = '';
+            document.getElementById('previewImage').removeAttribute('src');
 
             pendingStore = null;
             pendingFood = [];

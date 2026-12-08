@@ -1,6 +1,6 @@
 <x-layouts.app title="領収書提出一覧">
-    <main class="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
-        <h1 class="border-b border-stone-300 pb-4 text-2xl font-semibold">領収書提出一覧</h1>
+    <main class="mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-6 sm:py-12">
+        <x-ui.page-heading>領収書提出一覧</x-ui.page-heading>
 
         @if (session('status'))
             <x-ui.alert tone="success">{{ session('status') }}</x-ui.alert>
