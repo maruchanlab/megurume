@@ -848,6 +848,8 @@
 
             // 写真選択画面を開く
             function openPhotoDialog(type) {
+                photoSelectionSeq++;
+                cancelRestaurantPhotoPreparation();
                 showRestaurantPhotoError();
                 currentType = type;
 
@@ -1048,6 +1050,8 @@
             }
 
             function closeModal() {
+                photoSelectionSeq++;
+                cancelRestaurantPhotoPreparation();
                 showRestaurantPhotoError();
                 document.getElementById('photoModal').hidden = true;
 

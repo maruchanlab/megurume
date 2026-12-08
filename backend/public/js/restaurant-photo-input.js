@@ -33,6 +33,11 @@ function validateRestaurantPhoto(file) {
 
 let restaurantPhotoPrepSeq = 0;
 
+function cancelRestaurantPhotoPreparation() {
+    restaurantPhotoPrepSeq++;
+    showRestaurantPhotoStatus();
+}
+
 async function prepareRestaurantPhoto(file) {
     const seq = ++restaurantPhotoPrepSeq;
     showRestaurantPhotoError();

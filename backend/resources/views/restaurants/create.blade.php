@@ -568,6 +568,8 @@
 
         // 写真選択画面を開く
         function openPhotoDialog(type) {
+            photoSelectionSeq++;
+            cancelRestaurantPhotoPreparation();
             showRestaurantPhotoError();
             currentType = type;
 
@@ -765,6 +767,8 @@
 
         // ポップアップを閉じる共通処理
         function closeModal() {
+            photoSelectionSeq++;
+            cancelRestaurantPhotoPreparation();
             showRestaurantPhotoError();
             document.getElementById('photoModal').hidden = true;
 
