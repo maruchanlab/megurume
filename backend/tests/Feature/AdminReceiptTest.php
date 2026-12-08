@@ -316,4 +316,23 @@ class AdminReceiptTest extends TestCase
 
         $this->assertSame($first->id, $receipt->fresh()->reviewed_by);
     }
+
+    public function test_index_renders_validation_errors_inside_alert_without_list_nesting(): void
+    {
+        $admin = $this->admin();
+        $receipt = Receipt::factory()->create();
+
+        $response = $this->actingAs($admin)
+            ->from(route('admin.receipts.index'))
+            ->followingRedirects()
+            ->post(route('admin.receipts.reject', $receipt), [
+                'expected_status' => Receipt::STATUS_PENDING,
+                'rejection_comment' => '',
+            ]);
+
+        $response->assertOk()
+            ->assertSee('role="alert"', false)
+            ->assertSee('却下する理由を入力してください。')
+            ->assertDontSee('<ul>', false);
+    }
 }
