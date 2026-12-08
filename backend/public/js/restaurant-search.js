@@ -1,5 +1,6 @@
 const filters = document.getElementById('restaurant-filters');
 const results = document.getElementById('restaurant-results');
+const restaurantList = document.getElementById('restaurant-list');
 const searchError = document.getElementById('restaurant-search-error');
 const keyword = document.getElementById('restaurant-keyword');
 let pendingSearch;
@@ -51,6 +52,11 @@ async function updateResults() {
         }
         if (!request.signal.aborted) {
             results.replaceChildren(...updated.childNodes);
+            const recommendations = page.querySelector('[data-recommendations]');
+            document.querySelector('[data-recommendations]')?.remove();
+            if (recommendations) {
+                restaurantList.before(recommendations);
+            }
             window.history.replaceState(null, '', url);
         }
     } catch (error) {

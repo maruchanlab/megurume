@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Restaurant;
+use App\Models\Review;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -50,6 +52,28 @@ class ProfileTest extends TestCase
         $this->assertDatabaseMissing('password_reset_tokens', ['email' => $employee->email]);
     }
 
+    public function test_review_shows_the_updated_username_to_other_employees_and_admin(): void
+    {
+        $author = User::factory()->create(['username' => '更新前の表示名', 'is_initial_setup_completed' => true]);
+        $restaurant = Restaurant::factory()->create();
+        Review::factory()->for($author)->for($restaurant)->create(['comment' => '登録済みの口コミ']);
+        $url = route('restaurants.show', $restaurant);
+
+        $this->actingAs($author)->get($url)->assertSee('更新前の表示名');
+        $this->patch(route('profile.update'), [
+            'username' => '更新後の表示名',
+            'full_name' => $author->full_name,
+            'email' => $author->email,
+        ])->assertRedirect(route('profile.show'))->assertSessionHasNoErrors();
+
+        $employee = User::factory()->create(['is_initial_setup_completed' => true]);
+        $admin = User::factory()->create(['role' => 'admin']);
+        foreach ([$employee, $admin] as $viewer) {
+            $this->actingAs($viewer)->get($url)->assertOk()
+                ->assertSee('登録済みの口コミ')->assertSee('更新後の表示名')->assertDontSee('更新前の表示名');
+        }
+    }
+
     public function test_password_change_checks_current_password_and_saves_the_form_atomically(): void
     {
         $employee = User::factory()->create([
@@ -61,8 +85,8 @@ class ProfileTest extends TestCase
             'full_name' => '更新後の氏名',
             'email' => $employee->email,
             'current_password' => 'wrong-password',
-            'password' => 'new-password',
-            'password_confirmation' => 'new-password',
+            'password' => 'New-password-1!',
+            'password_confirmation' => 'New-password-1!',
         ];
         $token = Password::broker()->createToken($employee);
 
@@ -79,12 +103,12 @@ class ProfileTest extends TestCase
         $this->patch(route('profile.update'), array_replace($data, ['password_confirmation' => 'different']))
             ->assertSessionHasErrors('password', null, 'profile');
         $this->patch(route('profile.update'), $data)->assertRedirect(route('profile.show'));
-        $this->assertTrue(Hash::check('new-password', $employee->fresh()->password));
+        $this->assertTrue(Hash::check('New-password-1!', $employee->fresh()->password));
         $this->assertSame('更新後の氏名', $employee->fresh()->full_name);
         $this->assertFalse(Password::broker()->tokenExists($employee, $token));
 
         $this->post(route('logout'))->assertRedirect(route('login'));
-        $this->post(route('login.store'), ['employee_id' => $employee->employee_id, 'password' => 'new-password'])
+        $this->post(route('login.store'), ['employee_id' => $employee->employee_id, 'password' => 'New-password-1!'])
             ->assertRedirect(route('home'));
         $this->assertAuthenticatedAs($employee);
     }

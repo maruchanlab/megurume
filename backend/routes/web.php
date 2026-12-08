@@ -15,15 +15,12 @@ use App\Http\Controllers\ReviewController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureEmployee;
 use App\Http\Middleware\EnsureInitialSetupCompleted;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-// ログイン画面
-Route::view('/login', 'auth.login')->name('login');
-
-// ログイン処理
-Route::post('/login', [LoginController::class, 'store'])
-    ->name('login.store');
+Route::middleware(['guest', 'cache.headers:private;no_store'])->group(function () {
+    Route::view('/login', 'auth.login')->name('login');
+    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+});
 
 Route::middleware('throttle:12,1')->group(function () {
     Route::get('/reset-password/{token}', [PasswordResetController::class, 'edit'])
@@ -38,27 +35,9 @@ Route::middleware(['auth', 'auth.session', 'cache.headers:private;no_store'])->g
     Route::post('/logout', [LoginController::class, 'destroy'])
         ->name('logout');
 
-    Route::get('/', function (Request $request) {
-        $user = $request->user();
-
-        // URLを直接開いた場合も、初回登録へ案内する
-        if ($user->role === 'employee' && ! $user->is_initial_setup_completed) {
-            return redirect()->route('initial-setup');
-        }
-
-        if ($user->role === 'employee') {
-            // 店舗登録の完了通知を、転送先の一覧で表示する。
-            $request->session()->keep(['success']);
-
-            return redirect()->route('restaurants.index');
-        }
-
-        // 管理者ホームができるまでの確認用表示
-        return view('auth.status', [
-            'message' => '管理者ホーム：ログイン成功',
-            'user' => $user,
-        ]);
-    })->name('home');
+    Route::get('/', [RestaurantController::class, 'index'])
+        ->middleware(EnsureInitialSetupCompleted::class)
+        ->name('home');
 
     Route::get('/initial-setup', [InitialSetupController::class, 'edit'])
         ->name('initial-setup');
@@ -101,7 +80,7 @@ Route::middleware(['auth', 'auth.session', 'cache.headers:private;no_store'])->g
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
         Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
         Route::get('/users/{user}', [AdminUserController::class, 'show'])
-            ->whereNumber('user')->name('users.show');
+            ->whereNumber('user')->withTrashed()->name('users.show');
         Route::patch('/users/{user}', [AdminUserController::class, 'update'])
             ->whereNumber('user')->name('users.update');
         Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])
@@ -114,6 +93,8 @@ Route::middleware(['auth', 'auth.session', 'cache.headers:private;no_store'])->g
             ->whereNumber('receipt')->name('receipts.show');
         Route::get('/receipts/{receipt}/image', [AdminReceiptController::class, 'image'])
             ->whereNumber('receipt')->name('receipts.image');
+        Route::patch('/receipts/{receipt}/payment', [AdminReceiptController::class, 'recordPayment'])
+            ->whereNumber('receipt')->name('receipts.payment');
         Route::post('/receipts/{receipt}/approve', [AdminReceiptController::class, 'approve'])
             ->whereNumber('receipt')->name('receipts.approve');
 
@@ -127,6 +108,7 @@ Route::middleware(['auth', 'auth.session', 'cache.headers:private;no_store'])->g
         [RestaurantDetailController::class, 'show']
     )
         ->whereNumber('restaurant')
+        ->withTrashed()
         ->name('restaurants.show');
 
     // お気に入り登録

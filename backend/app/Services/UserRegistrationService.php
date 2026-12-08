@@ -32,7 +32,7 @@ class UserRegistrationService
             throw new RegistrationMailException('初期パスワードのメールには、本文をログに保存しないメール設定が必要です。');
         }
 
-        $password = Str::password(self::INITIAL_PASSWORD_LENGTH, symbols: false);
+        $password = Str::password(self::INITIAL_PASSWORD_LENGTH);
 
         return DB::transaction(function () use ($attributes, $password): User {
             $user = new User([

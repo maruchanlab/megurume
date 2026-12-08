@@ -10,6 +10,7 @@ use App\Support\ReceiptImages;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -26,10 +27,10 @@ class ReceiptController extends Controller
         $receipts = Receipt::query()
             // 提出者・店舗は論理削除済みでも表示する（Model側でwithTrashed済み）
             ->with(['user', 'restaurant'])
-            ->when($filters['date_from'] ?? null, fn ($query, string $from) => $query->where('receipt_date', '>=', $from))
-            ->when($filters['date_to'] ?? null, fn ($query, string $to) => $query->where('receipt_date', '<=', $to))
+            ->when($filters['date_from'] ?? null, fn ($query, string $from) => $query->whereDate('paid_on', '>=', $from))
+            ->when($filters['date_to'] ?? null, fn ($query, string $to) => $query->whereDate('paid_on', '<=', $to))
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', $status))
-            ->orderByDesc('receipt_date')
+            ->orderByDesc('paid_on')
             ->orderByDesc('submitted_at')
             ->orderByDesc('id')
             ->paginate(self::PER_PAGE)
@@ -58,6 +59,33 @@ class ReceiptController extends Controller
         return ReceiptImages::response($receipt->image_key);
     }
 
+    public function recordPayment(Request $request, Receipt $receipt): RedirectResponse
+    {
+        $payment = $request->validate([
+            'paid_on' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:1000-01-01'],
+        ], [
+            'paid_on.required' => '支払日を入力してください。',
+            'paid_on.date_format' => '支払日を正しい日付で入力してください。',
+            'paid_on.after_or_equal' => '支払日を正しい日付で入力してください。',
+        ]);
+
+        $recorded = DB::transaction(function () use ($receipt, $payment): bool {
+            $current = Receipt::query()->lockForUpdate()->findOrFail($receipt->getKey());
+            if ($current->status !== Receipt::STATUS_APPROVED) {
+                return false;
+            }
+
+            $current->paid_on = $payment['paid_on'];
+
+            return $current->save();
+        });
+
+        return redirect()->route('admin.receipts.show', $receipt)
+            ->with($recorded ? 'status' : 'error', $recorded
+                ? '支払日を保存しました。'
+                : '支払日は承認済みの領収書に登録できます。');
+    }
+
     public function approve(Request $request, Receipt $receipt): RedirectResponse
     {
         $updated = $this->review($request, $receipt, [
@@ -73,22 +101,22 @@ class ReceiptController extends Controller
         $updated = $this->review($request, $receipt, [
             'status' => Receipt::STATUS_REJECTED,
             'rejection_comment' => $request->validated('rejection_comment'),
-        ]);
+        ], $request->validated('expected_status', Receipt::STATUS_PENDING));
 
         return $this->finish($receipt, $updated, '領収書を却下しました。');
     }
 
     /**
-     * 未承認の領収書だけを、状態・処理者・処理日時と一緒に更新する。
+     * 確認画面を開いた時点の状態と一致するときだけ、状態・処理者・処理日時を更新する。
      * 更新条件に状態を含めるので、連続クリックや同時操作でも1回しか処理されない。
      *
      * @param  array<string, mixed>  $values
      */
-    private function review(Request $request, Receipt $receipt, array $values): bool
+    private function review(Request $request, Receipt $receipt, array $values, string $expectedStatus = Receipt::STATUS_PENDING): bool
     {
         return Receipt::query()
             ->whereKey($receipt->getKey())
-            ->where('status', Receipt::STATUS_PENDING)
+            ->where('status', $expectedStatus)
             ->update($values + [
                 'reviewed_by' => $request->user()->getKey(),
                 'reviewed_at' => now(),

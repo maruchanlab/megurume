@@ -1,73 +1,68 @@
 <x-layouts.app title="領収書提出一覧">
-    <main class="mx-auto max-w-5xl space-y-5 p-6">
-        <h1 class="text-center text-2xl font-bold">領収書提出一覧</h1>
+    <main class="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-300 pb-4">
+            <h1 class="text-2xl font-semibold">領収書提出一覧</h1>
+            <x-ui.button :href="route('receipts.create')">＋ 新規提出</x-ui.button>
+        </div>
+
         @if (session('success'))
             <x-ui.alert tone="success">{{ session('success') }}</x-ui.alert>
         @endif
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <nav aria-label="承認状況で絞り込み" class="flex flex-wrap">
-                @foreach (['' => 'すべて'] + $statuses as $value => $label)
-                    <a href="{{ route('receipts.index', $value === '' ? [] : ['status' => $value]) }}"
-                       @if ((string) $status === $value) aria-current="page" @endif
-                       class="border px-3 py-1 aria-[current=page]:bg-stone-800 aria-[current=page]:text-white">{{ $label }}</a>
-                @endforeach
-            </nav>
-            <x-ui.button :href="route('receipts.create')">＋ 新規提出</x-ui.button>
-        </div>
-        <div class="overflow-x-auto">
-            <table class="w-full border-collapse text-left text-sm">
-                <caption class="mb-2 text-left font-semibold">提出した領収書一覧</caption>
-                <thead class="bg-stone-100">
-                    <tr>
-                        @foreach (['店舗名', '利用日', '金額', '承認状況', '管理者からのコメント'] as $heading)
-                            <th scope="col" class="whitespace-nowrap border p-2">{{ $heading }}</th>
+
+        <x-ui.panel>
+            <form method="GET" action="{{ route('receipts.index') }}"
+                class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
+                <x-ui.input label="利用日（開始）" type="date" id="date_from" name="date_from"
+                    :value="old('date_from', $filters['date_from'] ?? '')" :error="$errors->first('date_from')" />
+                <x-ui.input label="利用日（終了）" type="date" id="date_to" name="date_to"
+                    :value="old('date_to', $filters['date_to'] ?? '')" :error="$errors->first('date_to')" />
+                <label for="status" class="grid gap-1.5 text-sm font-semibold text-stone-800">
+                    承認状況
+                    <select id="status" name="status" class="min-h-11 rounded-md border border-stone-400 bg-white px-3 font-normal">
+                        @foreach (['' => 'すべて'] + $statuses as $value => $label)
+                            <option value="{{ $value }}" @selected(($filters['status'] ?? '') === $value)>{{ $label }}</option>
                         @endforeach
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($receipts as $receipt)
+                    </select>
+                    @error('status')
+                        <span class="text-sm text-red-800" role="alert">{{ $message }}</span>
+                    @enderror
+                </label>
+                <x-ui.button type="submit">絞り込む</x-ui.button>
+            </form>
+        </x-ui.panel>
+
+        @if ($receipts->isEmpty())
+            <x-ui.panel>該当する提出はありません。</x-ui.panel>
+        @else
+            <div class="overflow-x-auto rounded-md border border-stone-300 bg-white">
+                <table class="w-full text-left text-sm">
+                    <thead class="border-b border-stone-300 bg-stone-100">
                         <tr>
-                            <td class="border p-2">
-                                <a href="{{ route('receipts.show', $receipt->id) }}" data-detail="detail-{{ $receipt->id }}" class="underline">{{ $receipt->restaurant_name }}</a>
-                                <template id="detail-{{ $receipt->id }}">
-                                    @include('receipts.fields')
-                                </template>
-                            </td>
-                            <td class="whitespace-nowrap border p-2">{{ str_replace('-', '/', $receipt->receipt_date) }}</td>
-                            <td class="whitespace-nowrap border p-2 text-right">{{ number_format($receipt->amount) }} 円</td>
-                            <td class="whitespace-nowrap border p-2">{{ $statuses[$receipt->status] ?? $receipt->status }}</td>
-                            <td class="whitespace-pre-line break-words border p-2">{{ $receipt->status === 'rejected' ? $receipt->rejection_comment : '' }}</td>
+                            @foreach (['店舗名', '利用日', '金額', '承認状況', '管理者からのコメント'] as $heading)
+                                <th scope="col" class="whitespace-nowrap px-4 py-3">{{ $heading }}</th>
+                            @endforeach
                         </tr>
-                    @empty
-                        <tr><td colspan="5" class="border p-4 text-center">該当する提出はありません。</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        @if ($receipts->total())
-            <p class="text-sm">全{{ $receipts->total() }}件中 {{ $receipts->firstItem() }}〜{{ $receipts->lastItem() }}件を表示（提出日の新しい順）</p>
-        @endif
-        {{ $receipts->links() }}
-        <dialog id="receipt-dialog" aria-labelledby="detail-title" class="m-auto max-h-[90vh] w-11/12 max-w-xl overflow-y-auto rounded border p-5 backdrop:bg-black/40">
-            <div class="mb-4 flex items-center justify-between">
-                <h2 id="detail-title" class="text-lg font-bold">提出領収書確認</h2>
-                <form method="dialog"><button aria-label="閉じる" class="px-3 py-1 text-xl" autofocus>×</button></form>
+                    </thead>
+                    <tbody class="divide-y divide-stone-200">
+                        @foreach ($receipts as $receipt)
+                            <tr>
+                                <td class="px-4 py-2">
+                                    <a href="{{ route('receipts.show', $receipt->id) }}" data-open-detail
+                                        aria-haspopup="dialog" class="font-semibold underline underline-offset-4">{{ $receipt->restaurant_name }}</a>
+                                </td>
+                                <td class="whitespace-nowrap px-4 py-2">{{ str_replace('-', '/', $receipt->receipt_date) }}</td>
+                                <td class="whitespace-nowrap px-4 py-2 text-right">{{ number_format($receipt->amount) }} 円</td>
+                                <td class="whitespace-nowrap px-4 py-2">{{ $statuses[$receipt->status] ?? $receipt->status }}</td>
+                                <td class="min-w-40 whitespace-pre-wrap wrap-anywhere px-4 py-2">{{ $receipt->status === 'rejected' ? $receipt->rejection_comment : '' }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
-            <div id="receipt-content"></div>
-        </dialog>
+            <p class="text-sm text-stone-600">全{{ $receipts->total() }}件中 {{ $receipts->firstItem() }}〜{{ $receipts->lastItem() }}件を表示（提出日の新しい順）</p>
+            {{ $receipts->links() }}
+        @endif
+
+        <x-ui.detail-dialog title="提出領収書確認" />
     </main>
-    @push('scripts')
-        <script>
-            const dialog = document.getElementById('receipt-dialog');
-            document.querySelectorAll('a[data-detail]').forEach(link => {
-                link.addEventListener('click', event => {
-                    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !dialog.showModal) return;
-                    event.preventDefault();
-                    const fields = document.getElementById(link.dataset.detail).content.cloneNode(true);
-                    document.getElementById('receipt-content').replaceChildren(fields);
-                    dialog.showModal();
-                });
-            });
-        </script>
-    @endpush
 </x-layouts.app>

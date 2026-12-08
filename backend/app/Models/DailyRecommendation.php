@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\DailyRecommendationFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,6 +16,8 @@ class DailyRecommendation extends Model
     use HasFactory;
 
     public const MAX_PER_DAY = 3;
+
+    private const MINIMUM_RATING = 3;
 
     // 更新日時の列はない
     public const UPDATED_AT = null;
@@ -56,8 +59,19 @@ class DailyRecommendation extends Model
         return $this->belongsTo(Restaurant::class)->withTrashed();
     }
 
+    /** @return Builder<Restaurant> */
+    public static function eligibleRestaurants(): Builder
+    {
+        return Restaurant::query()
+            ->where('is_healthy_lunch_eligible', true)
+            ->whereIn('restaurants.id', Review::query()
+                ->select('restaurant_id')
+                ->groupBy('restaurant_id')
+                ->havingRaw('AVG(rating) >= ?', [self::MINIMUM_RATING]));
+    }
+
     /**
-     * 有効なおすすめを維持し、空いた枠に健康ランチ手当対象の店舗を補う。
+     * 有効なおすすめを維持し、空いた枠に健康ランチ手当対象で平均評価が3以上の店舗を補う。
      *
      * 日付の切り替えは日本時間で行う（アプリのタイムゾーン設定はUTCのため）。
      *
@@ -80,7 +94,7 @@ class DailyRecommendation extends Model
                 return $recommendations;
             }
 
-            $replacements = Restaurant::where('is_healthy_lunch_eligible', true)
+            $replacements = static::eligibleRestaurants()
                 ->whereNotIn('id', $recommendations->pluck('restaurant_id'))
                 ->inRandomOrder()
                 ->limit($slots->count())
@@ -118,7 +132,8 @@ class DailyRecommendation extends Model
             ->get()
             ->filter(fn (DailyRecommendation $recommendation): bool => $recommendation->restaurant !== null
                 && ! $recommendation->restaurant->trashed()
-                && $recommendation->restaurant->is_healthy_lunch_eligible)
+                && $recommendation->restaurant->is_healthy_lunch_eligible
+                && $recommendation->restaurant->reviews_avg_rating >= self::MINIMUM_RATING)
             ->values();
     }
 }

@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\EmployeeReceiptIndexRequest;
 use App\Http\Requests\StoreReceiptRequest;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use RuntimeException;
@@ -17,18 +17,18 @@ use Throwable;
 
 class EmployeeReceiptController extends Controller
 {
-    private const STATUSES = ['pending' => '未承認', 'approved' => '承認', 'rejected' => '却下'];
-
-    public function index(Request $request): View
+    public function index(EmployeeReceiptIndexRequest $request): View
     {
-        $filters = $request->validate(['status' => ['nullable', Rule::in(array_keys(self::STATUSES))]]);
+        $filters = $request->validated();
         $status = $filters['status'] ?? null;
         $receipts = $this->ownReceipts($request)
             ->when($status, fn (Builder $query) => $query->where('receipts.status', $status))
+            ->when($filters['date_from'] ?? null, fn (Builder $query, string $from) => $query->whereDate('receipts.receipt_date', '>=', $from))
+            ->when($filters['date_to'] ?? null, fn (Builder $query, string $to) => $query->whereDate('receipts.receipt_date', '<=', $to))
             ->orderByDesc('receipts.submitted_at')->orderByDesc('receipts.id')
             ->paginate(10)->withQueryString();
 
-        return view('receipts.index', ['receipts' => $receipts, 'statuses' => self::STATUSES, 'status' => $status]);
+        return view('receipts.index', ['receipts' => $receipts, 'statuses' => EmployeeReceiptIndexRequest::STATUSES, 'filters' => $filters]);
     }
 
     public function create(Request $request): View
@@ -80,7 +80,7 @@ class EmployeeReceiptController extends Controller
     {
         return view('receipts.show', [
             'receipt' => $this->ownReceipts($request)->where('receipts.id', $receipt)->firstOrFail(),
-            'statuses' => self::STATUSES,
+            'statuses' => EmployeeReceiptIndexRequest::STATUSES,
         ]);
     }
 

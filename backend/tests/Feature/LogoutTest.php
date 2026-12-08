@@ -65,7 +65,8 @@ class LogoutTest extends TestCase
         $this->actingAs($user)->get(route('home'))
             ->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
-            ->assertSee('管理者ホーム：ログイン成功')
+            ->assertSee('管理者ホーム')
+            ->assertSee('店舗一覧')
             ->assertSee('ユーザー一覧')
             ->assertSee('領収書提出一覧')
             ->assertDontSee('マイページ')
@@ -100,6 +101,15 @@ class LogoutTest extends TestCase
         $this->actingAs($user)->get('/logout')->assertStatus(405);
 
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_authenticated_user_opening_login_returns_to_home_or_initial_setup(): void
+    {
+        foreach ([true, false] as $completed) {
+            $user = User::factory()->create(['is_initial_setup_completed' => $completed]);
+            $this->actingAs($user)->followingRedirects()->get(route('login'))
+                ->assertViewIs($completed ? 'restaurants.index' : 'auth.initial-setup');
+        }
     }
 
     public function test_guest_is_redirected_to_login(): void

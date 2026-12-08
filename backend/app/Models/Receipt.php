@@ -41,6 +41,7 @@ class Receipt extends Model
         return [
             'amount' => 'integer',
             'receipt_date' => 'date',
+            'paid_on' => 'date',
             'submitted_at' => 'datetime',
             'reviewed_at' => 'datetime',
         ];

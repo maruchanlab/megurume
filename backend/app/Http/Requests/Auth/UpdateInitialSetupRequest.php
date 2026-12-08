@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Rules\BcryptPassword;
+use App\Rules\NewPassword;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateInitialSetupRequest extends FormRequest
@@ -28,7 +29,7 @@ class UpdateInitialSetupRequest extends FormRequest
             'full_name_kana' => ['required', 'string', 'max:100'],
             'phone_number' => ['required', 'string', 'max:20'],
             'username' => ['required', 'string', 'max:50'],
-            'password' => ['bail', 'required', 'string', new BcryptPassword, 'confirmed'],
+            'password' => ['bail', 'required', 'string', new BcryptPassword, new NewPassword, 'confirmed'],
             'password_confirmation' => ['required', 'string'],
         ];
     }

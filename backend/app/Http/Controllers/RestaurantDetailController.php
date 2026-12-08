@@ -13,6 +13,10 @@ class RestaurantDetailController extends Controller
     public function show(Request $request, Restaurant $restaurant)
     {
         $user = $request->user();
+        $isAdmin = $user->role === 'admin';
+        abort_if($restaurant->trashed() && ! $isAdmin, 404);
+
+        $showDeletedReviews = $isAdmin && $request->boolean('show_deleted_reviews');
 
         abort_unless(
             in_array($user->role, ['employee', 'admin'], true),
@@ -52,9 +56,10 @@ class RestaurantDetailController extends Controller
 
         // 対象店舗の口コミと投稿者情報を10件ずつ取得
         $reviews = Review::with('user')
+            ->when($showDeletedReviews, fn ($query) => $query->onlyTrashed())
             ->where('restaurant_id', $restaurant->id)
             ->orderBy('id')
-            ->paginate(10);
+            ->paginate(10)->withQueryString();
 
         // 自分が登録した口コミを取得
         $myReview = Review::where('restaurant_id', $restaurant->id)
@@ -78,6 +83,8 @@ class RestaurantDetailController extends Controller
             'foodImages' => $foodImages,
             'averageRating' => $averageRating,
             'reviews' => $reviews,
+            'isAdmin' => $isAdmin,
+            'showDeletedReviews' => $showDeletedReviews,
             'myReview' => $myReview,
             'isFavorite' => $isFavorite,
             'favoriteCount' => $favoriteCount,

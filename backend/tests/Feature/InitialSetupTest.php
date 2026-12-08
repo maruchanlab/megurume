@@ -30,8 +30,8 @@ class InitialSetupTest extends TestCase
             'full_name_kana' => 'サトウタロウ',
             'phone_number' => '090-0000-0000',
             'username' => 'sataro',
-            'password' => 'new-password',
-            'password_confirmation' => 'new-password',
+            'password' => 'New-password-1!',
+            'password_confirmation' => 'New-password-1!',
             'employee_id' => 'CHANGED-ID',
             'full_name' => '変更してはいけない氏名',
             'email' => 'changed@example.com',
@@ -44,14 +44,14 @@ class InitialSetupTest extends TestCase
         $this->assertSame('090-0000-0000', $savedUser->phone_number);
         $this->assertSame('sataro', $savedUser->username);
         $this->assertSame($original, $savedUser->only(array_keys($original)));
-        $this->assertTrue(Hash::check('new-password', $savedUser->password));
+        $this->assertTrue(Hash::check('New-password-1!', $savedUser->password));
         $this->assertFalse(Hash::check('password', $savedUser->password));
 
         $this->followingRedirects()->get(route('home'))->assertOk()->assertSee('店舗一覧');
         $this->post(route('logout'))->assertRedirect(route('login'));
         $this->post(route('login.store'), [
             'employee_id' => $savedUser->employee_id,
-            'password' => 'new-password',
+            'password' => 'New-password-1!',
         ])->assertRedirect(route('home'));
         $this->assertAuthenticatedAs($savedUser);
     }
@@ -64,7 +64,7 @@ class InitialSetupTest extends TestCase
         $this->actingAs($user)->from(route('initial-setup'))
             ->put(route('initial-setup.update'), [
                 'username' => 'sataro',
-                'password' => 'new-password',
+                'password' => 'New-password-1!',
                 'password_confirmation' => 'different-password',
             ])
             ->assertRedirect(route('initial-setup'))

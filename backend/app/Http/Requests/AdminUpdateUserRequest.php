@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
  */
 class AdminUpdateUserRequest extends FormRequest
 {
-    public const DUPLICATE_MESSAGE = '社員IDまたはメールアドレスは既に使用されています。';
+    public const DUPLICATE_MESSAGE = 'このメールアドレスは既に使用されています。';
 
     // 参照画面の表示とは分けて、編集ポップアップの中に表示する
     protected $errorBag = 'updateUser';
@@ -34,7 +34,6 @@ class AdminUpdateUserRequest extends FormRequest
         return [
             'full_name' => ['required', 'string', 'max:100'],
             'full_name_kana' => ['required', 'string', 'max:100'],
-            'employee_id' => ['bail', 'required', 'string', 'max:30', Rule::unique(User::class)->ignore($user)],
             'phone_number' => ['nullable', 'string', 'max:20'],
             'email' => ['bail', 'required', 'email', 'max:254', Rule::unique(User::class)->ignore($user)],
         ];
@@ -48,7 +47,6 @@ class AdminUpdateUserRequest extends FormRequest
         return [
             'full_name' => '氏名',
             'full_name_kana' => 'フリガナ',
-            'employee_id' => '社員ID',
             'phone_number' => '電話番号',
             'email' => 'メールアドレス',
         ];
@@ -64,8 +62,7 @@ class AdminUpdateUserRequest extends FormRequest
             'string' => ':attributeは文字列で入力してください。',
             'max.string' => ':attributeは:max文字以内で入力してください。',
             'email.email' => 'メールアドレスの形式で入力してください。',
-            'employee_id.unique' => 'この社員IDは既に使用されています。',
-            'email.unique' => 'このメールアドレスは既に使用されています。',
+            'email.unique' => self::DUPLICATE_MESSAGE,
         ];
     }
 

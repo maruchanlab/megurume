@@ -61,6 +61,7 @@
 
                 <fieldset class="space-y-3 border-t border-stone-200 pt-4">
                     <legend class="pr-3 font-semibold">パスワード変更</legend>
+                    <p class="text-sm text-stone-600">{{ \App\Rules\NewPassword::GUIDANCE }}</p>
                     <p class="text-sm text-stone-600">パスワードを変更するときだけ入力してください。</p>
                     @foreach ($passwordFields as $name => $label)
                         <x-ui.input :label="$label" :id="$name" :name="$name" type="password"

@@ -29,6 +29,7 @@ class AdminUserIndexRequest extends FormRequest
         return [
             'keyword' => ['nullable', 'string', 'max:100'],
             'sort' => ['nullable', Rule::in(array_keys(self::SORTS))],
+            'deleted' => ['nullable', 'boolean'],
         ];
     }
 

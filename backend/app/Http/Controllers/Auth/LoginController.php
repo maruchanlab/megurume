@@ -15,7 +15,7 @@ class LoginController extends Controller
 {
     private const LOGIN_ERROR_MESSAGE = '社員IDかパスワードが違います';
 
-    private const LOGIN_RESTRICTED_MESSAGE = 'ログインが制限されています。管理者に連絡をしてください';
+    private const LOGIN_RESTRICTED_MESSAGE = 'アカウントがロックされています。管理者に連絡してください。';
 
     public function store(LoginRequest $request): RedirectResponse
     {

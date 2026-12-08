@@ -26,6 +26,7 @@ class RestaurantIndexTest extends TestCase
 
     public function test_guest_is_redirected_to_login(): void
     {
+        $this->get(route('home'))->assertRedirect(route('login'));
         $this->get(route('restaurants.index'))->assertRedirect(route('login'));
     }
 
@@ -34,6 +35,23 @@ class RestaurantIndexTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin', 'is_initial_setup_completed' => true]);
 
         $this->actingAs($admin)->get(route('restaurants.index'))->assertRedirect(route('home'));
+    }
+
+    public function test_admin_can_search_from_home_and_sees_admin_navigation(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        Restaurant::factory()->create(['name' => '港町の食堂']);
+        Restaurant::factory()->create(['name' => '山の食堂']);
+
+        $this->actingAs($admin)->get(route('home', ['keyword' => '港町', 'favorite' => 1]))
+            ->assertOk()
+            ->assertSee('管理者ホーム')
+            ->assertSee('action="'.route('home').'"', false)
+            ->assertSee(route('admin.receipts.index'))
+            ->assertSee('港町の食堂')
+            ->assertDontSee('山の食堂')
+            ->assertDontSee('お気に入りのみ')
+            ->assertDontSee('管理者ホーム：ログイン成功');
     }
 
     public function test_employee_before_initial_setup_is_redirected_to_setup(): void
@@ -62,9 +80,9 @@ class RestaurantIndexTest extends TestCase
             'password' => 'password',
         ])->assertRedirect(route('home'));
 
-        $this->get(route('home'))->assertRedirect(route('restaurants.index'));
-        $this->get(route('restaurants.index'))
+        $this->get(route('home'))
             ->assertOk()
+            ->assertSee('action="'.route('home').'"', false)
             ->assertSee('href="'.route('restaurants.create').'"', false);
         $this->get(route('restaurants.create'))->assertOk();
 
@@ -74,12 +92,12 @@ class RestaurantIndexTest extends TestCase
             'genre_id_1' => $genre->id,
         ])->assertRedirect(route('home'));
 
-        $this->followingRedirects()->get(route('home'))
+        $this->get(route('home'))
             ->assertOk()
             ->assertSee('店舗情報を登録しました。')
             ->assertSee('港町の食堂');
 
-        $this->get(route('restaurants.index', ['keyword' => '港町']))
+        $this->get(route('home', ['keyword' => '港町']))
             ->assertOk()
             ->assertSee('港町の食堂');
     }
@@ -231,6 +249,30 @@ class RestaurantIndexTest extends TestCase
 
         $this->actingAs($this->employee)->get(route('restaurants.index', ['healthy_lunch' => 1]))
             ->assertSee('手当あり店')->assertDontSee('手当なし店');
+        $this->get(route('restaurants.index', ['healthy_lunch' => 0]))
+            ->assertSee('手当なし店')->assertDontSee('手当あり店');
+    }
+
+    public function test_only_an_admin_can_make_a_restaurant_eligible_for_the_allowance_filter(): void
+    {
+        $restaurant = Restaurant::factory()->create(['created_by' => $this->employee->id, 'name' => '健康ランチ確認店']);
+        $update = [
+            'name' => $restaurant->name,
+            'address' => $restaurant->address,
+            'genre_id_1' => $restaurant->genre_id_1,
+            'is_healthy_lunch_eligible' => 1,
+        ];
+        $filter = route('home', ['healthy_lunch' => 1]);
+        $this->actingAs($this->employee)->get($filter)->assertDontSee($restaurant->name);
+        $this->put(route('restaurants.update', $restaurant), $update)->assertSessionHasNoErrors();
+        $this->get($filter)->assertDontSee($restaurant->name);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->put(route('restaurants.update', $restaurant), $update)->assertSessionHasNoErrors();
+
+        $this->actingAs($this->employee)->get($filter)->assertSee($restaurant->name);
+        $this->get(route('restaurants.show', $restaurant))->assertSee('健康ランチ手当対象：有')
+            ->assertSee(route('receipts.create', ['restaurant_id' => $restaurant->id]), false);
     }
 
     public function test_favorite_filter_and_star_use_only_own_favorites(): void
@@ -313,8 +355,11 @@ class RestaurantIndexTest extends TestCase
 
     public function test_recommendations_pick_three_healthy_lunch_restaurants_and_stay_stable_for_the_day(): void
     {
-        Restaurant::factory()->healthyLunch()->count(5)->create();
-        Restaurant::factory()->count(3)->create();
+        Restaurant::factory()->healthyLunch()->count(5)->has(Review::factory()->state(['rating' => 3]))->create();
+        Restaurant::factory()->count(3)->has(Review::factory()->state(['rating' => 5]))->create();
+        $lowRated = Restaurant::factory()->healthyLunch()->has(Review::factory()->state(['rating' => 2]))->create();
+        $unrated = Restaurant::factory()->healthyLunch()->create();
+        Review::factory()->for($lowRated)->create(['rating' => 5, 'deleted_at' => now()]);
 
         $this->actingAs($this->employee)->get(route('restaurants.index'))->assertSee('今日のおすすめ');
 
@@ -322,6 +367,8 @@ class RestaurantIndexTest extends TestCase
         $this->assertCount(3, $first);
         $this->assertSame([1, 2, 3], $first->pluck('display_order')->all());
         $this->assertSame(3, $first->pluck('restaurant_id')->unique()->count());
+        $this->assertNotContains($lowRated->id, $first->pluck('restaurant_id'));
+        $this->assertNotContains($unrated->id, $first->pluck('restaurant_id'));
         $this->assertSame(
             3,
             Restaurant::whereIn('id', $first->pluck('restaurant_id'))->where('is_healthy_lunch_eligible', true)->count(),
@@ -352,7 +399,7 @@ class RestaurantIndexTest extends TestCase
 
     public function test_recommendations_are_made_per_user_and_per_japan_date(): void
     {
-        Restaurant::factory()->healthyLunch()->count(3)->create();
+        Restaurant::factory()->healthyLunch()->count(3)->has(Review::factory()->state(['rating' => 3]))->create();
         $other = User::factory()->create(['is_initial_setup_completed' => true]);
 
         $this->travelTo('2026-12-02 14:59:00'); // 日本時間 23:59
@@ -369,7 +416,7 @@ class RestaurantIndexTest extends TestCase
 
     public function test_recommendations_skip_a_restaurant_deleted_after_selection(): void
     {
-        $restaurants = Restaurant::factory()->healthyLunch()->count(3)->create();
+        $restaurants = Restaurant::factory()->healthyLunch()->count(3)->has(Review::factory()->state(['rating' => 3]))->create();
         $this->actingAs($this->employee)->get(route('restaurants.index'));
 
         $restaurants->first()->delete();
@@ -379,7 +426,7 @@ class RestaurantIndexTest extends TestCase
 
     public function test_recommendations_keep_valid_slots_and_replace_a_store_that_lost_eligibility(): void
     {
-        Restaurant::factory()->healthyLunch()->count(4)->create();
+        Restaurant::factory()->healthyLunch()->count(4)->has(Review::factory()->state(['rating' => 3]))->create();
         $original = DailyRecommendation::todayFor($this->employee);
         $removed = $original->first();
         $removed->restaurant->update(['is_healthy_lunch_eligible' => false]);

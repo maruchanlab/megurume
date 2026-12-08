@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Receipt;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class RejectReceiptRequest extends FormRequest
 {
@@ -17,6 +19,7 @@ class RejectReceiptRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'expected_status' => ['sometimes', Rule::in([Receipt::STATUS_PENDING, Receipt::STATUS_APPROVED])],
             'rejection_comment' => ['required', 'string', 'max:500'],
         ];
     }

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Rules\BcryptPassword;
+use App\Rules\NewPassword;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdatePasswordResetRequest extends FormRequest
@@ -11,7 +12,7 @@ class UpdatePasswordResetRequest extends FormRequest
     {
         return [
             'token' => ['required', 'string', 'max:1024'],
-            'password' => ['bail', 'required', 'string', new BcryptPassword, 'confirmed'],
+            'password' => ['bail', 'required', 'string', new BcryptPassword, new NewPassword, 'confirmed'],
             'password_confirmation' => ['required', 'string'],
         ];
     }

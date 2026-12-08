@@ -47,11 +47,11 @@ class StoreRestaurantRequest extends FormRequest
             'genre_id_5' => ['nullable', 'integer', 'exists:genres,id'],
 
             // 店舗写真（任意・1枚）
-            'store_image' => ['nullable', 'image'],
+            'store_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
 
             // 料理写真（任意・最大5枚）
             'food_images' => ['nullable', 'array', 'list', 'max:5'],
-            'food_images.*' => ['image'],
+            'food_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ];
     }
 
@@ -61,6 +61,12 @@ class StoreRestaurantRequest extends FormRequest
             'price_max.gte' => '最高価格は最低価格以上にしてください。',
             'price_min.between' => '最低価格は0〜4,294,967,295円の範囲で入力してください。',
             'price_max.between' => '最高価格は0〜4,294,967,295円の範囲で入力してください。',
+            'store_image.uploaded' => '店舗写真は1枚5 MiB以内のファイルを選び直してください。',
+            'store_image.max' => '店舗写真は1枚5 MiB以内にしてください。',
+            'store_image.mimes' => '店舗写真はJPEG・PNG・WebP形式を選んでください。',
+            'food_images.*.uploaded' => '料理写真は1枚5 MiB以内のファイルを選び直してください。',
+            'food_images.*.max' => '料理写真は1枚5 MiB以内にしてください。',
+            'food_images.*.mimes' => '料理写真はJPEG・PNG・WebP形式を選んでください。',
             'food_images.list' => '料理写真を選び直してください。',
         ];
     }

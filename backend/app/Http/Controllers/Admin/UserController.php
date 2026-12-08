@@ -30,6 +30,7 @@ class UserController extends Controller
 
         $users = User::query()
             ->where('role', 'employee')
+            ->when($request->boolean('deleted'), fn (Builder $query) => $query->onlyTrashed())
             ->when($filters['keyword'] ?? null, function (Builder $query, string $keyword): void {
                 // %と_は検索文字として扱い、ワイルドカードにしない
                 $escaped = '%'.preg_replace('/[!%_]/', '!$0', $keyword).'%';
@@ -106,13 +107,13 @@ class UserController extends Controller
                 }
 
                 $target->fill($request->safe()->only([
-                    'full_name', 'full_name_kana', 'employee_id', 'phone_number', 'email',
+                    'full_name', 'full_name_kana', 'phone_number', 'email',
                 ]));
                 $target->save();
             });
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages([
-                'employee_id' => AdminUpdateUserRequest::DUPLICATE_MESSAGE,
+                'email' => AdminUpdateUserRequest::DUPLICATE_MESSAGE,
             ])->errorBag('updateUser')->redirectTo(route('admin.users.show', $user));
         }
 
