@@ -29,11 +29,13 @@ async function handlePhotoChange() {
 
     const file = imageInput.files[0];
     if (!file) {
+        if (submitButton && !initiallyDisabled) submitButton.disabled = false;
         showPhotoPreview(null);
         return;
     }
 
     if (typeof window.compressImageFile !== 'function') {
+        if (submitButton && !initiallyDisabled) submitButton.disabled = false;
         showPhotoPreview(file);
         return;
     }

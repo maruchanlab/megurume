@@ -58,6 +58,25 @@
         });
     }
 
+    let cachedWebpSupport = null;
+
+    function supportsWebpEncoding() {
+        if (cachedWebpSupport !== null) {
+            return cachedWebpSupport;
+        }
+
+        try {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1;
+            canvas.height = 1;
+            cachedWebpSupport = canvas.toDataURL('image/webp').startsWith('data:image/webp');
+        } catch {
+            cachedWebpSupport = false;
+        }
+
+        return cachedWebpSupport;
+    }
+
     function canvasToBlob(canvas, mimeType, quality) {
         return new Promise((resolve) => {
             canvas.toBlob((blob) => resolve(blob), mimeType, quality);
@@ -115,9 +134,9 @@
                 return { file, compressed: false };
             }
 
-            const preferredOutput =
+            let activeOutput =
                 outputType === 'auto'
-                    ? (mimeType === 'image/webp' ? 'image/webp' : 'image/jpeg')
+                    ? (mimeType === 'image/webp' && supportsWebpEncoding() ? 'image/webp' : 'image/jpeg')
                     : outputType;
 
             const scale = Math.min(1, maxDimension / Math.max(width, height));
@@ -126,11 +145,22 @@
             let bestBlob = null;
 
             for (let resizeAttempt = 0; resizeAttempt < 4; resizeAttempt++) {
-                const fillWhite = preferredOutput === 'image/jpeg';
-                const canvas = drawScaled(source, currentWidth, currentHeight, fillWhite);
+                let canvas = drawScaled(source, currentWidth, currentHeight, activeOutput === 'image/jpeg');
 
-                for (const quality of QUALITY_STEPS) {
-                    const blob = await canvasToBlob(canvas, preferredOutput, quality);
+                for (let qi = 0; qi < QUALITY_STEPS.length; qi++) {
+                    const quality = QUALITY_STEPS[qi];
+                    let blob = await canvasToBlob(canvas, activeOutput, quality);
+
+                    // WebP非対応ブラウザでPNG等へフォールバックした場合はJPEGへ切り替えて再描画する
+                    if (blob && activeOutput === 'image/webp' && blob.type && blob.type !== 'image/webp') {
+                        cachedWebpSupport = false;
+                        activeOutput = 'image/jpeg';
+                        canvas.width = 0;
+                        canvas.height = 0;
+                        canvas = drawScaled(source, currentWidth, currentHeight, true);
+                        blob = await canvasToBlob(canvas, activeOutput, quality);
+                    }
+
                     if (!blob) {
                         continue;
                     }
@@ -177,7 +207,7 @@
                 throw new Error(tooLargeMessage);
             }
 
-            const finalType = bestBlob.type || preferredOutput;
+            const finalType = bestBlob.type || activeOutput;
             const compressedFile = new File(
                 [bestBlob],
                 renameWithExtension(file.name, finalType),

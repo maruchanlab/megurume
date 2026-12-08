@@ -32,7 +32,10 @@ function validateRestaurantPhoto(file) {
     return true;
 }
 
+let restaurantPhotoPrepSeq = 0;
+
 async function prepareRestaurantPhoto(file) {
+    const seq = ++restaurantPhotoPrepSeq;
     showRestaurantPhotoError();
 
     if (typeof window.compressImageFile !== 'function') {
@@ -51,11 +54,20 @@ async function prepareRestaurantPhoto(file) {
             tooLargeMessage: '写真は1枚5 MiB以内で選んでください。',
         });
 
+        if (seq !== restaurantPhotoPrepSeq) {
+            return null;
+        }
+
         return result.file;
     } catch (error) {
+        if (seq !== restaurantPhotoPrepSeq) {
+            return null;
+        }
         showRestaurantPhotoError(error instanceof Error ? error.message : '写真の処理に失敗しました。');
         return null;
     } finally {
-        showRestaurantPhotoStatus();
+        if (seq === restaurantPhotoPrepSeq) {
+            showRestaurantPhotoStatus();
+        }
     }
 }
