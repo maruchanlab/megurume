@@ -1,19 +1,87 @@
 const imageInput = document.getElementById('image');
 const photo = document.getElementById('photo');
 const preview = document.getElementById('preview');
-function updatePhoto() {
+const photoStatus = document.getElementById('receipt-photo-status');
+const photoError = document.getElementById('receipt-photo-error');
+const submitButton = imageInput.form ? imageInput.form.querySelector('button[type="submit"]') : null;
+const initiallyDisabled = submitButton ? submitButton.disabled : false;
+let photoSelectionSeq = 0;
+
+function setPhotoMessage(element, message) {
+    if (!element) return;
+    element.textContent = message;
+    element.hidden = message === '';
+}
+
+function showPhotoPreview(file) {
     if (preview.hasAttribute('src')) {
         URL.revokeObjectURL(preview.src);
         preview.removeAttribute('src');
     }
-    const file = imageInput.files[0];
     photo.hidden = !file;
     if (file) preview.src = URL.createObjectURL(file);
 }
-imageInput.addEventListener('change', updatePhoto);
+
+async function handlePhotoChange() {
+    const seq = ++photoSelectionSeq;
+    setPhotoMessage(photoError, '');
+    setPhotoMessage(photoStatus, '');
+
+    const file = imageInput.files[0];
+    if (!file) {
+        showPhotoPreview(null);
+        return;
+    }
+
+    if (typeof window.compressImageFile !== 'function') {
+        showPhotoPreview(file);
+        return;
+    }
+
+    if (submitButton && !initiallyDisabled) submitButton.disabled = true;
+    setPhotoMessage(photoStatus, '写真を最適化しています…');
+
+    try {
+        const result = await window.compressImageFile(file, {
+            allowedTypes: ['image/jpeg', 'image/png'],
+            maxBytes: 2 * 1024 * 1024,
+            targetBytes: Math.round(1.5 * 1024 * 1024),
+            maxDimension: 2000,
+            outputType: 'image/jpeg',
+            invalidTypeMessage: 'JPEG・PNG形式の写真を選んでください。',
+            tooLargeMessage: '写真は2 MiB以内で選んでください。',
+        });
+
+        if (seq !== photoSelectionSeq) return;
+
+        if (result.compressed && typeof DataTransfer !== 'undefined') {
+            const data = new DataTransfer();
+            data.items.add(result.file);
+            imageInput.files = data.files;
+        }
+
+        showPhotoPreview(result.file);
+    } catch (error) {
+        if (seq !== photoSelectionSeq) return;
+        imageInput.value = '';
+        showPhotoPreview(null);
+        setPhotoMessage(photoError, error instanceof Error ? error.message : '写真の処理に失敗しました。');
+    } finally {
+        if (seq === photoSelectionSeq) {
+            setPhotoMessage(photoStatus, '');
+            if (submitButton && !initiallyDisabled) submitButton.disabled = false;
+        }
+    }
+}
+
+imageInput.addEventListener('change', handlePhotoChange);
 document.getElementById('clear-photo').addEventListener('click', () => {
+    photoSelectionSeq++;
     imageInput.value = '';
-    updatePhoto();
+    setPhotoMessage(photoStatus, '');
+    setPhotoMessage(photoError, '');
+    if (submitButton && !initiallyDisabled) submitButton.disabled = false;
+    showPhotoPreview(null);
     imageInput.focus();
 });
 const picker = document.getElementById('store-picker');
