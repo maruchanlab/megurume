@@ -8,13 +8,12 @@ function showRestaurantPhotoError(message = '') {
 }
 
 function showRestaurantPhotoStatus(message = '') {
-    const status = document.getElementById('restaurant-photo-status');
-    if (!status) {
-        return;
+    const photoModal = document.getElementById('photoModal');
+    const id = photoModal && !photoModal.hidden ? 'restaurant-photo-modal-status' : 'restaurant-photo-status';
+    for (const status of document.querySelectorAll('[data-restaurant-photo-status]')) {
+        status.textContent = status.id === id ? message : '';
+        status.hidden = status.textContent === '';
     }
-
-    status.textContent = message;
-    status.hidden = message === '';
 }
 
 function validateRestaurantPhoto(file) {

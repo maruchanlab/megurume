@@ -449,7 +449,7 @@
                     hidden>
 
                 <p class="photo-requirements mt-1 text-sm text-stone-600">JPEG・PNG・WebP（大きい写真は自動で圧縮されます／1枚5 MiBまで）</p>
-                <p id="restaurant-photo-status" role="status" class="photo-requirements mt-1 text-sm text-stone-600" hidden></p>
+                <p id="restaurant-photo-status" data-restaurant-photo-status role="status" class="photo-requirements mt-1 text-sm text-stone-600" hidden></p>
                 <p id="restaurant-photo-error" data-restaurant-photo-error role="alert" class="mt-2 text-sm text-red-800" hidden></p>
                 @error('store_image')
                 <p>{{ $message }}</p>
@@ -514,6 +514,7 @@
                     <h3 id="modalTitle">写真</h3>
 
                     <!-- 写真プレビュー -->
+                    <p id="restaurant-photo-modal-status" data-restaurant-photo-status role="status" class="photo-requirements mt-2 text-sm text-stone-600" hidden></p>
                     <p id="restaurant-photo-modal-error" data-restaurant-photo-error role="alert" class="mt-2 text-sm text-red-800" hidden></p>
                     <div class="preview-area">
                         <img
