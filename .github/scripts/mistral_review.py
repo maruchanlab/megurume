@@ -491,6 +491,10 @@ def run(event, repository, github, api_key, model, reasoning_effort=None, provid
             or pr["head"]["repo"]["full_name"] != repository or pr["head"]["sha"] != sha):
         print("Skipped: closed, draft, forked, or superseded PR")
         return
+    labels = {item["name"] for item in pr.get("labels", [])}
+    if "skip-ai-review" in labels:
+        print("Skipped: skip-ai-review label is set; no AI API call was made")
+        return
     # An earlier AI vote must not survive a failed or incomplete re-review.
     old_reviews = list(github.pages(f"/pulls/{number}/reviews"))
     for old in old_reviews:
@@ -501,7 +505,6 @@ def run(event, repository, github, api_key, model, reasoning_effort=None, provid
     files = github.call(f"/pulls/{number}/files?per_page=100&page=1")
     changes, omitted = collect_changes(files, pr["changed_files"])
     mode = provider
-    labels = {item["name"] for item in pr.get("labels", [])}
     if mode == "auto":
         route = select_route(files, labels)
         if len(files) < pr["changed_files"] and route["provider"] == "mistral":
