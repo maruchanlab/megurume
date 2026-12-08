@@ -8,11 +8,9 @@
 
         @if ($errors->any())
             <x-ui.alert tone="error">
-                <ul>
-                    @foreach ($errors->all() as $message)
-                        <li>{{ $message }}</li>
-                    @endforeach
-                </ul>
+                @foreach ($errors->all() as $message)
+                    @if (! $loop->first)<br>@endif{{ $message }}
+                @endforeach
             </x-ui.alert>
         @endif
 
