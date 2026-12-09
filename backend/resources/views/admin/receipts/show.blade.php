@@ -31,9 +31,14 @@
                     <dt>承認状態</dt>
                     <dd>
                         @switch($receipt->status)
-                            @case(\App\Models\Receipt::STATUS_APPROVED) 承認 @break
-                            @case(\App\Models\Receipt::STATUS_REJECTED) 却下 @break
-                            @default 未承認
+                            @case(\App\Models\Receipt::STATUS_APPROVED)
+                                <x-ui.badge tone="success">承認</x-ui.badge>
+                                @break
+                            @case(\App\Models\Receipt::STATUS_REJECTED)
+                                <x-ui.badge tone="danger">却下</x-ui.badge>
+                                @break
+                            @default
+                                <x-ui.badge tone="warning">未承認</x-ui.badge>
                         @endswitch
                     </dd>
                     @if ($receipt->status === \App\Models\Receipt::STATUS_REJECTED)

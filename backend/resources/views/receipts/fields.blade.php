@@ -9,9 +9,16 @@
         <img class="mx-auto max-h-80 max-w-full object-contain" src="{{ route('receipts.image', $receipt->id) }}" alt="提出した領収書の画像">
     </a>
 </figure>
-<h3 class="font-semibold">備考</h3>
-<div class="mt-1 rounded-md border border-stone-200 bg-stone-50 p-3">
-    <p>承認状況：{{ $statuses[$receipt->status] ?? $receipt->status }}</p>
+@php
+    $badgeTone = match ($receipt->status) {
+        'approved' => 'success',
+        'rejected' => 'danger',
+        default => 'warning',
+    };
+@endphp
+<h3 class="text-sm font-semibold text-stone-800">備考</h3>
+<div class="mt-1.5 space-y-2 rounded-md border border-stone-200 bg-stone-50 p-3 text-sm">
+    <p class="flex flex-wrap items-center gap-2">承認状況：<x-ui.badge :tone="$badgeTone">{{ $statuses[$receipt->status] ?? $receipt->status }}</x-ui.badge></p>
     @if ($receipt->status === 'rejected')
         <p class="whitespace-pre-line break-words">却下理由：{{ $receipt->rejection_comment }}</p>
     @endif

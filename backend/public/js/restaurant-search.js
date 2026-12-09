@@ -14,7 +14,7 @@ async function updateResults() {
     const url = new URL(filters.action);
     for (const [name, value] of new FormData(filters)) {
         if (value !== '' && !(name === 'sort' && value === 'newest')) {
-            url.searchParams.set(name, value);
+            url.searchParams.append(name, value);
         }
     }
 

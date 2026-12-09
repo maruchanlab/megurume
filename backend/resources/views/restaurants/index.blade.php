@@ -33,25 +33,39 @@
                         <x-ui.button type="submit">検索</x-ui.button>
                     </div>
 
-                    <details @if (collect($filters)->except('keyword')->filter(fn ($value) => $value !== null && $value !== '')->isNotEmpty() || $errors->any()) open @endif>
+                    @php
+                        $selectedGenreIds = array_map('intval', old('genres', $selectedGenres ?? []));
+                        if (old('genre') !== null && old('genre') !== '') {
+                            $selectedGenreIds[] = (int) old('genre');
+                        }
+                        $hasActiveFilters = collect($filters)
+                            ->except('keyword')
+                            ->filter(fn ($value) => $value !== null && $value !== '' && $value !== [])
+                            ->isNotEmpty() || $selectedGenreIds !== [] || $errors->any();
+                    @endphp
+                    <details @if ($hasActiveFilters) open @endif>
                         <summary class="w-fit cursor-pointer rounded-md text-sm font-semibold text-stone-800
                             focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-800">絞り込み</summary>
-                        <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                            <label for="restaurant-genre" class="grid gap-1.5 text-sm font-semibold">
-                                ジャンル
-                                <select id="restaurant-genre" name="genre"
-                                    class="min-h-11 rounded-md border border-stone-400 bg-white px-3 font-normal">
-                                    <option value="">指定なし</option>
-                                    @foreach ($genres as $genre)
-                                        <option value="{{ $genre->id }}" @selected((int) old('genre', $filters['genre'] ?? 0) === $genre->id)>{{ $genre->name }}</option>
-                                    @endforeach
-                                </select>
-                            </label>
+                        <fieldset class="mt-3 space-y-2">
+                            <legend class="text-sm font-semibold text-stone-800">ジャンル（複数選択可）</legend>
+                            <div class="flex flex-wrap gap-2">
+                                @foreach ($genres as $genre)
+                                    <label class="cursor-pointer">
+                                        <input type="checkbox" name="genres[]" value="{{ $genre->id }}" class="peer sr-only"
+                                            @checked(in_array($genre->id, $selectedGenreIds, true))>
+                                        <span class="inline-flex min-h-9 items-center rounded-full border border-stone-300 bg-white px-3.5 py-1.5 text-sm font-medium text-stone-800 transition-colors hover:bg-stone-100 peer-checked:border-amber-700 peer-checked:bg-amber-50 peer-checked:font-semibold peer-checked:text-amber-950 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-amber-800">
+                                            {{ $genre->name }}
+                                        </span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </fieldset>
+                        <div class="mt-4 grid gap-3 sm:grid-cols-3">
                             @foreach (['price_from' => '下限', 'price_to' => '上限'] as $field => $label)
                                 <label for="{{ $field }}" class="grid gap-1.5 text-sm font-semibold">
                                     価格帯（{{ $label }}）
                                     <select id="{{ $field }}" name="{{ $field }}"
-                                        class="min-h-11 rounded-md border border-stone-400 bg-white px-3 font-normal">
+                                        class="min-h-11 rounded-md border border-stone-400 bg-white px-3 font-normal focus:border-amber-800 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-amber-800">
                                         <option value="">指定なし</option>
                                         @foreach ($priceOptions as $price)
                                             <option value="{{ $price }}" @selected((int) old($field, $filters[$field] ?? 0) === $price)>{{ number_format($price) }}円</option>
@@ -62,7 +76,7 @@
                             <label for="restaurant-sort" class="grid gap-1.5 text-sm font-semibold">
                                 並び替え
                                 <select id="restaurant-sort" name="sort"
-                                    class="min-h-11 rounded-md border border-stone-400 bg-white px-3 font-normal">
+                                    class="min-h-11 rounded-md border border-stone-400 bg-white px-3 font-normal focus:border-amber-800 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-amber-800">
                                     @foreach ($sorts as $value => $label)
                                         <option value="{{ $value }}" @selected(old('sort', $filters['sort'] ?? 'newest') === $value)>{{ $label }}</option>
                                     @endforeach

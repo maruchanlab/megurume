@@ -2,257 +2,162 @@
     @push('styles')
         <style>
             @scope (.restaurant-form) {
-        .modal {
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.4);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-        }
+                .modal {
+                    position: fixed;
+                    inset: 0;
+                    background: rgba(28, 25, 23, 0.4);
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    padding: 1rem;
+                    z-index: 1000;
+                }
 
-        .modal[hidden] {
-            display: none;
-        }
+                .modal[hidden] {
+                    display: none;
+                }
 
-        .modal-content {
-            position: relative;
-            width: min(24rem, calc(100% - 2rem));
-            border-radius: 0.5rem;
-            max-height: 80vh;
-            overflow-y: auto;
-            padding: 20px;
-            background: white;
-            border: 1px solid #999;
-            text-align: center;
-        }
+                .modal-content {
+                    position: relative;
+                    width: min(28rem, 100%);
+                    max-height: 90dvh;
+                    overflow-y: auto;
+                    border-radius: 0.375rem;
+                    padding: 1.5rem;
+                    background: #ffffff;
+                    border: 1px solid #d6d3d1;
+                    color: #1c1917;
+                }
 
-        .close-button {
-            position: absolute;
-            top: 8px;
-            right: 10px;
-            border: none;
-            background: none;
-            font-size: 24px;
-            cursor: pointer;
-        }
+                .preview-area {
+                    width: 100%;
+                    height: 14rem;
+                    margin: 1rem 0;
+                    border-radius: 0.375rem;
+                    border: 1px solid #e7e5e4;
+                    background: #fafaf9;
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    overflow: hidden;
+                }
 
-        .preview-area {
-            width: 200px;
-            height: 130px;
-            margin: 20px auto;
-            border: 2px solid #555;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
+                .preview-area img {
+                    max-width: 100%;
+                    max-height: 100%;
+                    object-fit: contain;
+                }
 
-        .preview-area img {
-            max-width: 100%;
-            max-height: 100%;
-            object-fit: contain;
-        }
+                .selected-file-row {
+                    display: flex;
+                    align-items: center;
+                    gap: 0.5rem;
+                    margin: 0.375rem 0;
+                }
 
-        .food-preview-list {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            margin: 20px 0;
-        }
+                .selected-file-row input {
+                    flex: 1 1 auto;
+                    max-width: 20rem;
+                    min-height: 2.5rem;
+                    padding: 0.375rem 0.75rem;
+                    border: 1px solid #d6d3d1;
+                    border-radius: 0.375rem;
+                    background: #fafaf9;
+                    color: #1c1917;
+                    font-size: 0.875rem;
+                }
 
-        .food-preview-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            text-align: left;
-        }
+                .remove-file {
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    width: 2.25rem;
+                    height: 2.25rem;
+                    border: 1px solid #d6d3d1;
+                    border-radius: 0.375rem;
+                    background: #ffffff;
+                    color: #991b1b;
+                    font-size: 1.125rem;
+                    font-weight: 600;
+                    cursor: pointer;
+                }
 
-        .food-preview-item img {
-            width: 65px;
-            height: 55px;
-            object-fit: cover;
-        }
+                .remove-file:hover {
+                    background: #fef2f2;
+                    border-color: #fca5a5;
+                }
 
-        .food-preview-item span {
-            overflow-wrap: anywhere;
-        }
+                .genre-list {
+                    display: none;
+                    flex-wrap: wrap;
+                    gap: 0.5rem;
+                    margin-top: 0.75rem;
+                    padding: 0.75rem;
+                    border: 1px solid #d6d3d1;
+                    border-radius: 0.375rem;
+                    background: #fafaf9;
+                }
 
-        .modal-buttons {
-            display: flex;
-            justify-content: center;
-            gap: 30px;
-            margin-top: 20px;
-        }
+                .genre-list.open {
+                    display: flex;
+                }
 
-        .selected-file-row {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            margin: 5px 0;
-        }
+                .genre-option {
+                    min-height: 2.25rem;
+                    padding: 0.375rem 0.875rem;
+                    border: 1px solid #d6d3d1;
+                    background: #ffffff;
+                    color: #292524;
+                    border-radius: 9999px;
+                    font-size: 0.875rem;
+                    font-weight: 500;
+                    cursor: pointer;
+                    transition: background-color 150ms, border-color 150ms, color 150ms;
+                }
 
-        .selected-file-row input {
-            width: min(220px, 100%);
-        }
+                .genre-option:hover {
+                    background: #f5f5f4;
+                }
 
-        .remove-file {
-            border: none;
-            background: none;
-            color: red;
-            font-size: 20px;
-            font-weight: bold;
-            cursor: pointer;
-        }
+                .genre-option.selected {
+                    background: #fffbeb;
+                    border-color: #b45309;
+                    color: #78350f;
+                    font-weight: 600;
+                }
 
-        .genre-select-button {
-            padding: 8px 16px;
-            border: 1px solid #888;
-            background: white;
-            cursor: pointer;
-            border-radius: 5px;
-        }
+                .closed-day-button {
+                    width: 100%;
+                    min-height: 2.75rem;
+                    border: 1px solid #a8a29e;
+                    border-radius: 0.375rem;
+                    background: #ffffff;
+                    color: #292524;
+                    cursor: pointer;
+                    font-size: 0.875rem;
+                    font-weight: 500;
+                    transition: background-color 150ms, border-color 150ms, color 150ms;
+                }
 
-        .genre-list {
-            display: none;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-top: 10px;
-            padding: 10px;
-            border: 1px solid #ccc;
-            border-radius: 5px;
-        }
+                .closed-day-button:hover {
+                    background: #f5f5f4;
+                }
 
-        .genre-list.open {
-            display: flex;
-        }
-
-        .genre-option {
-            padding: 6px 12px;
-            border: 1px solid #aaa;
-            background: white;
-            border-radius: 15px;
-            cursor: pointer;
-        }
-
-        .genre-option.selected {
-            background: #d6eaff;
-            border-color: #4285c5;
-            color: #17558c;
-        }
-
-        .selected-genres {
-            margin-top: 10px;
-        }
-
-        /* 店休日ボタン */
-        .closed-day-button {
-            width: 100%;
-            min-height: 44px;
-            border: 1px solid #aaa;
-            border-radius: 5px;
-            background: white;
-            cursor: pointer;
-            font-size: 14px;
-        }
-
-        .closed-day-button.selected {
-            background: #d6eaff;
-            border-color: #4285c5;
-            color: #17558c;
-        }
-
-        /* 各入力項目 */
-        #createForm>div:not(.modal) {
-            margin-bottom: 22px;
-        }
-
-        #createForm>div:not(.modal)>label:first-child {
-            display: block;
-            font-weight: bold;
-            margin-bottom: 8px;
-        }
-
-        /* テキスト・数値入力欄 */
-        #createForm input[type="text"],
-        #createForm input[type="tel"],
-        #createForm input[type="number"] {
-            padding: 10px;
-            border: 1px solid #ccc;
-            border-radius: 5px;
-            font-size: 15px;
-            box-sizing: border-box;
-        }
-
-        #createForm>div:not(.modal)>input[type="text"],
-        #createForm>div:not(.modal)>input[type="tel"] {
-            display: block;
-            width: 100%;
-            max-width: 400px;
-        }
-
-        /* 登録・キャンセルボタン */
-        .form-actions {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-top: 35px;
-            padding-top: 20px;
-            border-top: 1px solid #ddd;
-        }
-
-        .form-actions a {
-            color: #666;
-            text-decoration: none;
-            font-size: 14px;
-        }
-
-        .form-actions a:hover {
-            text-decoration: underline;
-        }
-
-        .form-actions button {
-            padding: 10px 24px;
-            border: 1px solid #888;
-            border-radius: 5px;
-            background: white;
-            color: #333;
-            font-size: 15px;
-            cursor: pointer;
-        }
-
-        .form-actions button:hover {
-            background: #eee;
-        }
-
-        /* エラー表示 */
-        #createForm p:not(#genreError):not(.photo-requirements) {
-            color: red;
-            margin-top: 5px;
-            font-size: 14px;
-        }
-
-        /* 必須マーク */
-        .required-mark {
-            color: red;
-            font-size: 14px;
-            font-weight: bold;
-            vertical-align: super;
-            margin-left: 3px;
-        }
-
-        /* スマートフォン */
-        @media (max-width: 600px) {
-            .form-actions {
-                gap: 15px;
-            }
-        }
+                .closed-day-button.selected {
+                    background: #fffbeb;
+                    border-color: #b45309;
+                    color: #78350f;
+                    font-weight: 600;
+                }
             }
         </style>
     @endpush
 
     <main class="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
-        <h1 class="border-b border-stone-300 pb-4 text-2xl font-semibold">店舗情報登録</h1>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-300 pb-4">
+            <h1 class="text-2xl font-semibold">店舗情報登録</h1>
+            <x-ui.button variant="secondary" :href="route('home')">一覧へ戻る</x-ui.button>
+        </div>
 
         <x-ui.panel class="restaurant-form">
 
@@ -260,13 +165,14 @@
             id="createForm"
             method="POST"
             action="{{ route('restaurants.store') }}"
-            enctype="multipart/form-data">
+            enctype="multipart/form-data"
+            class="space-y-6">
             @csrf
 
             <!-- 店舗名 -->
-            <div>
-                <label for="name">
-                    店舗名<span class="required-mark">*</span>
+            <div class="space-y-1.5">
+                <label for="name" class="block text-sm font-semibold text-stone-800">
+                    店舗名 <span class="text-red-700">*</span>
                 </label>
                 <input
                     type="text"
@@ -274,16 +180,17 @@
                     name="name"
                     value="{{ old('name') }}"
                     maxlength="150"
+                    class="block min-h-11 w-full rounded-md border border-stone-400 bg-white px-3 py-2 text-base text-stone-900 focus:border-amber-800 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-amber-800"
                     required>
                 @error('name')
-                <p>{{ $message }}</p>
+                <p class="text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
             </div>
 
             <!-- 住所 -->
-            <div>
-                <label for="address">
-                    住所<span class="required-mark">*</span>
+            <div class="space-y-1.5">
+                <label for="address" class="block text-sm font-semibold text-stone-800">
+                    住所 <span class="text-red-700">*</span>
                 </label>
                 <input
                     type="text"
@@ -291,31 +198,33 @@
                     name="address"
                     value="{{ old('address') }}"
                     maxlength="255"
+                    class="block min-h-11 w-full rounded-md border border-stone-400 bg-white px-3 py-2 text-base text-stone-900 focus:border-amber-800 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-amber-800"
                     required>
                 @error('address')
-                <p>{{ $message }}</p>
+                <p class="text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
             </div>
 
             <!-- 電話番号 -->
-            <div>
-                <label for="phone_number">電話番号</label>
+            <div class="space-y-1.5">
+                <label for="phone_number" class="block text-sm font-semibold text-stone-800">電話番号</label>
                 <input
                     type="tel"
                     id="phone_number"
                     name="phone_number"
                     value="{{ old('phone_number') }}"
-                    maxlength="20">
+                    maxlength="20"
+                    class="block min-h-11 w-full rounded-md border border-stone-400 bg-white px-3 py-2 text-base text-stone-900 focus:border-amber-800 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-amber-800 sm:max-w-sm">
                 @error('phone_number')
-                <p>{{ $message }}</p>
+                <p class="text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
             </div>
 
             <!-- 店休日 -->
-            <div>
-                <label>店休日</label>
+            <div class="space-y-1.5">
+                <label class="block text-sm font-semibold text-stone-800">店休日</label>
 
-                <div class="mt-2 grid max-w-xs grid-cols-7 gap-1 sm:gap-2">
+                <div class="grid max-w-xs grid-cols-7 gap-1 sm:gap-2">
                     @foreach (['月', '火', '水', '木', '金', '土', '日'] as $day)
                     <button
                         type="button"
@@ -335,61 +244,56 @@
                     value="{{ old('closed_days') }}">
 
                 @error('closed_days')
-                <p>{{ $message }}</p>
+                <p class="text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
             </div>
 
             <!-- 価格帯 -->
-            <div>
-                <label>価格帯</label>
+            <div class="space-y-1.5">
+                <label class="block text-sm font-semibold text-stone-800">価格帯</label>
 
-                <div class="grid max-w-sm grid-cols-[auto_minmax(0,1fr)_auto_auto_minmax(0,1fr)] items-center gap-1 sm:gap-2">
-                    <label for="price_min">￥</label>
+                <div class="grid max-w-sm grid-cols-[auto_minmax(0,1fr)_auto_auto_minmax(0,1fr)] items-center gap-1.5 sm:gap-2">
+                    <label for="price_min" class="text-sm font-medium text-stone-700">￥</label>
                     <input
                         type="number"
                         id="price_min"
                         aria-label="最低価格"
-                        class="w-full min-w-0"
+                        class="block min-h-11 w-full min-w-0 rounded-md border border-stone-400 bg-white px-3 py-2 text-base text-stone-900 focus:border-amber-800 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-amber-800"
                         name="price_min"
                         value="{{ old('price_min') }}"
                         min="0">
 
-                    <span>～</span>
+                    <span class="text-stone-600">～</span>
 
-                    <label for="price_max">￥</label>
+                    <label for="price_max" class="text-sm font-medium text-stone-700">￥</label>
                     <input
                         type="number"
                         id="price_max"
                         aria-label="最高価格"
-                        class="w-full min-w-0"
+                        class="block min-h-11 w-full min-w-0 rounded-md border border-stone-400 bg-white px-3 py-2 text-base text-stone-900 focus:border-amber-800 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-amber-800"
                         name="price_max"
                         value="{{ old('price_max') }}"
                         min="0">
                 </div>
 
                 @error('price_min')
-                <p>{{ $message }}</p>
+                <p class="text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
 
                 @error('price_max')
-                <p>{{ $message }}</p>
+                <p class="text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
             </div>
 
             <!-- ジャンル -->
-            <div>
-                <label>
-                    ジャンル<span class="required-mark">*</span>
+            <div class="space-y-1.5">
+                <label class="block text-sm font-semibold text-stone-800">
+                    ジャンル <span class="text-red-700">*</span>
                 </label>
 
                 <!-- ジャンル選択ボタン -->
                 <div>
-                    <button
-                        type="button"
-                        class="genre-select-button"
-                        onclick="toggleGenreList()">
-                        ジャンルを選択
-                    </button>
+                    <x-ui.button variant="secondary" onclick="toggleGenreList()">ジャンルを選択</x-ui.button>
                 </div>
                 <!-- ジャンル一覧 -->
                 <div id="genreList" class="genre-list">
@@ -414,104 +318,94 @@
                     value="{{ old('genre_id_' . $i) }}">
 
                     @error('genre_id_' . $i)
-                    <p>{{ $message }}</p>
+                    <p class="text-sm text-red-800" role="alert">{{ $message }}</p>
                     @enderror
                     @endfor
 
-                    <p id="genreError" style="color: red;"></p>
+                    <p id="genreError" class="text-sm text-red-800" role="alert"></p>
             </div>
 
             <!-- 店舗写真 -->
-            <div>
-                <label>店舗写真</label>
+            <div class="space-y-1.5 border-t border-stone-200 pt-5">
+                <label class="block text-sm font-semibold text-stone-800">店舗写真</label>
 
-                <div id="storeFileList"></div>
+                <div class="rounded-md border border-stone-200 bg-stone-50 p-3 space-y-2">
+                    <div id="storeFileList"></div>
 
-                <button
-                    type="button"
-                    onclick="openPhotoDialog('store')">
-                    ファイルを選択
-                </button>
+                    <x-ui.button variant="secondary" onclick="openPhotoDialog('store')">ファイルを選択</x-ui.button>
 
-                <!-- 実際に送信する入力欄 -->
-                <input
-                    type="file"
-                    id="store_image"
-                    name="store_image"
-                    accept="image/jpeg,image/png,image/webp"
-                    hidden>
+                    <!-- 実際に送信する入力欄 -->
+                    <input
+                        type="file"
+                        id="store_image"
+                        name="store_image"
+                        accept="image/jpeg,image/png,image/webp"
+                        hidden>
 
-                <!-- 写真選択用 -->
-                <input
-                    type="file"
-                    id="store_picker"
-                    accept="image/jpeg,image/png,image/webp"
-                    hidden>
+                    <!-- 写真選択用 -->
+                    <input
+                        type="file"
+                        id="store_picker"
+                        accept="image/jpeg,image/png,image/webp"
+                        hidden>
 
-                <p class="photo-requirements mt-1 text-sm text-stone-600">JPEG・PNG・WebP（大きい写真は自動で圧縮されます／1枚5 MiBまで）</p>
-                <p id="restaurant-photo-status" data-restaurant-photo-status role="status" class="photo-requirements mt-1 text-sm text-stone-600" hidden></p>
-                <p id="restaurant-photo-error" data-restaurant-photo-error role="alert" class="mt-2 text-sm text-red-800" hidden></p>
+                    <p class="photo-requirements text-sm text-stone-600">JPEG・PNG・WebP（大きい写真は自動で圧縮されます／1枚5 MiBまで）</p>
+                    <p id="restaurant-photo-status" data-restaurant-photo-status role="status" class="photo-requirements text-sm text-stone-600" hidden></p>
+                    <p id="restaurant-photo-error" data-restaurant-photo-error role="alert" class="text-sm text-red-800" hidden></p>
+                </div>
                 @error('store_image')
-                <p>{{ $message }}</p>
+                <p class="text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
             </div>
 
             <!-- 料理写真 -->
-            <div>
-                <label>料理写真（最大5枚）</label>
+            <div class="space-y-1.5">
+                <label class="block text-sm font-semibold text-stone-800">料理写真（最大5枚）</label>
 
-                <div id="foodFileList"></div>
+                <div class="rounded-md border border-stone-200 bg-stone-50 p-3 space-y-2">
+                    <div id="foodFileList"></div>
 
-                <button
-                    type="button"
-                    onclick="openPhotoDialog('food')">
-                    ファイルを選択
-                </button>
+                    <x-ui.button variant="secondary" onclick="openPhotoDialog('food')">ファイルを選択</x-ui.button>
 
-                <!-- 実際に送信する入力欄 -->
-                <input
-                    type="file"
-                    id="food_images"
-                    name="food_images[]"
-                    accept="image/jpeg,image/png,image/webp"
-                    multiple
-                    hidden>
+                    <!-- 実際に送信する入力欄 -->
+                    <input
+                        type="file"
+                        id="food_images"
+                        name="food_images[]"
+                        accept="image/jpeg,image/png,image/webp"
+                        multiple
+                        hidden>
 
-                <!-- 写真選択用 -->
-                <input
-                    type="file"
-                    id="food_picker"
-                    accept="image/jpeg,image/png,image/webp"
-                    hidden>
+                    <!-- 写真選択用 -->
+                    <input
+                        type="file"
+                        id="food_picker"
+                        accept="image/jpeg,image/png,image/webp"
+                        hidden>
+                </div>
 
                 @error('food_images')
-                <p>{{ $message }}</p>
+                <p class="text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
 
                 @error('food_images.*')
-                <p>{{ $message }}</p>
+                <p class="text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
             </div>
 
             <!-- 登録・キャンセルボタン -->
-            <div class="form-actions">
-                <a href="{{ route('home') }}">キャンセル</a>
-
-                <button type="submit">登録</button>
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-5">
+                <x-ui.button variant="secondary" :href="route('home')">キャンセル</x-ui.button>
+                <x-ui.button type="submit">登録</x-ui.button>
             </div>
 
             <!-- 写真確認ポップアップ -->
             <div id="photoModal" class="modal" hidden>
                 <div class="modal-content">
-
-                    <button
-                        type="button"
-                        class="close-button"
-                        onclick="closePhotoDialog()">
-                        ×
-                    </button>
-
-                    <h3 id="modalTitle">写真</h3>
+                    <div class="mb-3 flex items-center justify-between gap-3">
+                        <h3 id="modalTitle" class="text-xl font-semibold">写真</h3>
+                        <x-ui.button variant="secondary" class="size-11" onclick="closePhotoDialog()" aria-label="写真確認を閉じる">×</x-ui.button>
+                    </div>
 
                     <!-- 写真プレビュー -->
                     <p id="restaurant-photo-modal-status" data-restaurant-photo-status role="status" class="photo-requirements mt-2 text-sm text-stone-600" hidden></p>
@@ -523,18 +417,9 @@
                             alt="選択した写真">
                     </div>
 
-                    <div class="modal-buttons">
-                        <button
-                            type="button"
-                            onclick="reselectPhoto()">
-                            再選択
-                        </button>
-
-                        <button
-                            type="button"
-                            onclick="confirmPhoto()">
-                            登録
-                        </button>
+                    <div class="mt-4 flex flex-wrap justify-end gap-2 border-t border-stone-200 pt-4">
+                        <x-ui.button variant="secondary" onclick="reselectPhoto()">再選択</x-ui.button>
+                        <x-ui.button onclick="confirmPhoto()">登録</x-ui.button>
                     </div>
 
                 </div>

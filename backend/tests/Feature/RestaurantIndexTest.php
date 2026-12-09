@@ -177,6 +177,30 @@ class RestaurantIndexTest extends TestCase
             ->assertDontSee('カレー無し');
     }
 
+    public function test_multiple_genre_filter_matches_any_selected_genre_across_all_slots(): void
+    {
+        $curry = Genre::factory()->create(['name' => 'カレー']);
+        $ramen = Genre::factory()->create(['name' => 'ラーメン']);
+        $other = Genre::factory()->create(['name' => 'その他']);
+        Restaurant::factory()->create(['name' => 'カレーの店', 'genre_id_1' => $other->id, 'genre_id_3' => $curry->id]);
+        Restaurant::factory()->create(['name' => 'ラーメンの店', 'genre_id_1' => $ramen->id]);
+        Restaurant::factory()->create(['name' => 'その他の店', 'genre_id_1' => $other->id]);
+
+        $this->actingAs($this->employee)
+            ->get(route('restaurants.index', ['genres' => [$curry->id, $ramen->id]]))
+            ->assertOk()
+            ->assertSee('カレーの店')
+            ->assertSee('ラーメンの店')
+            ->assertDontSee('その他の店');
+    }
+
+    public function test_invalid_genre_in_multiple_genres_is_rejected(): void
+    {
+        $this->actingAs($this->employee)
+            ->get(route('restaurants.index', ['genres' => [999999]]))
+            ->assertSessionHasErrors('genres.0');
+    }
+
     public function test_price_range_keeps_restaurants_whose_range_overlaps(): void
     {
         Restaurant::factory()->create(['name' => '安い店', 'price_min' => 500, 'price_max' => 800]);
@@ -248,9 +272,11 @@ class RestaurantIndexTest extends TestCase
         Restaurant::factory()->create(['name' => '手当なし店']);
 
         $this->actingAs($this->employee)->get(route('restaurants.index', ['healthy_lunch' => 1]))
-            ->assertSee('手当あり店')->assertDontSee('手当なし店');
+            ->assertOk()
+            ->assertViewHas('restaurants', fn ($page) => $page->pluck('name')->all() === ['手当あり店']);
         $this->get(route('restaurants.index', ['healthy_lunch' => 0]))
-            ->assertSee('手当なし店')->assertDontSee('手当あり店');
+            ->assertOk()
+            ->assertViewHas('restaurants', fn ($page) => $page->pluck('name')->all() === ['手当なし店']);
     }
 
     public function test_only_an_admin_can_make_a_restaurant_eligible_for_the_allowance_filter(): void
@@ -358,7 +384,6 @@ class RestaurantIndexTest extends TestCase
         Restaurant::factory()->healthyLunch()->count(5)->has(Review::factory()->state(['rating' => 3]))->create();
         Restaurant::factory()->count(3)->has(Review::factory()->state(['rating' => 5]))->create();
         $lowRated = Restaurant::factory()->healthyLunch()->has(Review::factory()->state(['rating' => 2]))->create();
-        $unrated = Restaurant::factory()->healthyLunch()->create();
         Review::factory()->for($lowRated)->create(['rating' => 5, 'deleted_at' => now()]);
 
         $this->actingAs($this->employee)->get(route('restaurants.index'))->assertSee('今日のおすすめ');
@@ -368,11 +393,32 @@ class RestaurantIndexTest extends TestCase
         $this->assertSame([1, 2, 3], $first->pluck('display_order')->all());
         $this->assertSame(3, $first->pluck('restaurant_id')->unique()->count());
         $this->assertNotContains($lowRated->id, $first->pluck('restaurant_id'));
-        $this->assertNotContains($unrated->id, $first->pluck('restaurant_id'));
         $this->assertSame(
             3,
             Restaurant::whereIn('id', $first->pluck('restaurant_id'))->where('is_healthy_lunch_eligible', true)->count(),
         );
+
+        $this->get(route('restaurants.index'));
+        $this->assertSame(
+            $first->pluck('restaurant_id')->all(),
+            DailyRecommendation::where('user_id', $this->employee->id)->orderBy('display_order')->pluck('restaurant_id')->all(),
+        );
+    }
+
+    public function test_recommendations_include_unrated_healthy_lunch_restaurants(): void
+    {
+        $eligible = Restaurant::factory()->healthyLunch()->count(4)->create();
+        $ineligible = Restaurant::factory()->create();
+
+        $this->actingAs($this->employee)->get(route('restaurants.index'))
+            ->assertOk()
+            ->assertSee('今日のおすすめ');
+
+        $first = DailyRecommendation::where('user_id', $this->employee->id)->orderBy('display_order')->get();
+        $this->assertCount(3, $first);
+        $this->assertSame(3, $first->pluck('restaurant_id')->unique()->count());
+        $this->assertNotContains($ineligible->id, $first->pluck('restaurant_id'));
+        $this->assertEmpty($first->pluck('restaurant_id')->diff($eligible->pluck('id')));
 
         $this->get(route('restaurants.index'));
         $this->assertSame(

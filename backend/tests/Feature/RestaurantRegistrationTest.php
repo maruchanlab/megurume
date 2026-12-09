@@ -149,6 +149,19 @@ class RestaurantRegistrationTest extends TestCase
             ->assertSee('js/image-compressor.js', false);
     }
 
+    public function test_delete_confirmation_modal_shows_restaurant_name(): void
+    {
+        $employee = User::factory()->create(['is_initial_setup_completed' => true]);
+        $restaurant = Restaurant::factory()->create([
+            'created_by' => $employee->id,
+            'name' => '確認対象店舗',
+        ]);
+
+        $this->actingAs($employee)->get(route('restaurants.edit', $restaurant))
+            ->assertOk()
+            ->assertSee('「確認対象店舗」の店舗情報を削除します。');
+    }
+
     private function restaurantInput(): array
     {
         return [

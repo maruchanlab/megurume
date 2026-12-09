@@ -50,7 +50,7 @@
 
             <div class="overflow-x-auto rounded-md border border-stone-300 bg-white">
                 <table class="w-full text-left text-sm">
-                    <thead class="border-b border-stone-300 bg-stone-100">
+                    <thead class="border-b border-stone-300 bg-stone-100 text-stone-700">
                         <tr>
                             <th scope="col" class="px-4 py-3">氏名</th>
                             <th scope="col" class="whitespace-nowrap px-4 py-3">社員ID</th>
@@ -59,12 +59,12 @@
                     </thead>
                     <tbody class="divide-y divide-stone-200">
                         @foreach ($users as $user)
-                            <tr>
+                            <tr class="hover:bg-stone-50">
                                 {{-- 氏名・社員ID --}}
                                 <td class="px-4 py-2">
                                     {{ $user->full_name }}
                                     @if ($user->trashed())
-                                        <span class="ml-2 rounded bg-stone-100 px-2 py-1 text-xs text-stone-700">削除済み</span>
+                                        <x-ui.badge tone="neutral" class="ml-2">削除済み</x-ui.badge>
                                     @endif
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-2">{{ $user->employee_id }}</td>

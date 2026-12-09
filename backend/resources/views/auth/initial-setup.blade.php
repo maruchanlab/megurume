@@ -1,7 +1,7 @@
 <x-layouts.app title="ユーザー登録" :show-menu="false">
-    <main class="mx-auto max-w-3xl space-y-5 px-4 py-8 sm:px-6 sm:py-12">
-        <header>
-            <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">ユーザー登録</h1>
+    <main class="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
+        <header class="border-b border-stone-300 pb-4">
+            <h1 class="text-2xl font-semibold">ユーザー登録</h1>
         </header>
 
         <x-ui.panel>
@@ -28,7 +28,7 @@
 
                 <fieldset class="grid gap-5 border-t border-stone-200 pt-4 sm:grid-cols-2">
                     <legend class="pr-3 font-semibold">パスワードの設定</legend>
-                    <p class="text-sm text-stone-600">{{ \App\Rules\NewPassword::GUIDANCE }}</p>
+                    <p class="text-sm text-stone-600 sm:col-span-2">{{ \App\Rules\NewPassword::GUIDANCE }}</p>
                     <x-ui.input label="パスワード" type="password" id="password" name="password"
                         autocomplete="new-password" :error="$errors->first('password')" required />
                     <x-ui.input label="パスワード（確認用）" type="password" id="password_confirmation"

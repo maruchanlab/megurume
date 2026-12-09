@@ -49,10 +49,10 @@ class AdminReceiptTest extends TestCase
         $this->assertSame(Receipt::STATUS_PENDING, $receipt->fresh()->status);
     }
 
-    public function test_index_lists_newest_payment_date_first_with_ten_per_page(): void
+    public function test_index_lists_newest_receipt_date_first_with_ten_per_page(): void
     {
         foreach (range(1, 12) as $day) {
-            Receipt::factory()->approved()->create(['paid_on' => sprintf('2026-11-%02d', $day)]);
+            Receipt::factory()->create(['receipt_date' => sprintf('2026-11-%02d', $day)]);
         }
 
         $response = $this->actingAs($this->admin())->get(route('admin.receipts.index'));
@@ -65,24 +65,35 @@ class AdminReceiptTest extends TestCase
 
     public function test_index_filters_by_date_range_and_status_and_keeps_filters_in_page_links(): void
     {
-        $unpaid = Receipt::factory()->create(['receipt_date' => '2026-11-10']);
-        $rejected = Receipt::factory()->rejected()->create(['receipt_date' => '2026-11-01', 'paid_on' => '2026-11-10']);
-        $paid = Receipt::factory()->approved()->create(['receipt_date' => '2026-11-10', 'paid_on' => '2026-11-20']);
+        $inRangePending = Receipt::factory()->create(['receipt_date' => '2026-11-10']);
+        $outOfRangePending = Receipt::factory()->create(['receipt_date' => '2026-11-01']);
+        $inRangeApproved = Receipt::factory()->approved()->create(['receipt_date' => '2026-11-10', 'paid_on' => '2026-11-20']);
+        $laterApproved = Receipt::factory()->approved()->create(['receipt_date' => '2026-11-20', 'paid_on' => '2026-11-25']);
 
         $admin = $this->admin();
 
-        $this->actingAs($admin)->get(route('admin.receipts.index', ['date_from' => '2026-11-10', 'date_to' => '2026-11-10']))
+        $this->actingAs($admin)->get(route('admin.receipts.index', [
+            'date_from' => '2026-11-10',
+            'date_to' => '2026-11-10',
+            'status' => Receipt::STATUS_PENDING,
+        ]))
             ->assertOk()->assertSee('2026/11/10')
-            ->assertSee(route('admin.receipts.show', $rejected), false)
-            ->assertDontSee(route('admin.receipts.show', $unpaid), false)
-            ->assertDontSee(route('admin.receipts.show', $paid), false);
+            ->assertSee(route('admin.receipts.show', $inRangePending), false)
+            ->assertDontSee(route('admin.receipts.show', $outOfRangePending), false)
+            ->assertDontSee(route('admin.receipts.show', $inRangeApproved), false)
+            ->assertDontSee(route('admin.receipts.show', $laterApproved), false);
 
         // 片方だけでも絞り込める
         $this->actingAs($admin)->get(route('admin.receipts.index', ['date_from' => '2026-11-15']))
-            ->assertOk()->assertSee('2026/11/20')->assertDontSee('2026/11/10');
+            ->assertOk()
+            ->assertSee(route('admin.receipts.show', $laterApproved), false)
+            ->assertDontSee(route('admin.receipts.show', $inRangePending), false);
 
         $this->actingAs($admin)->get(route('admin.receipts.index', ['status' => Receipt::STATUS_APPROVED]))
-            ->assertOk()->assertSee('2026/11/20')->assertDontSee('2026/11/10')->assertDontSee('2026/11/01');
+            ->assertOk()
+            ->assertSee(route('admin.receipts.show', $inRangeApproved), false)
+            ->assertSee(route('admin.receipts.show', $laterApproved), false)
+            ->assertDontSee(route('admin.receipts.show', $inRangePending), false);
     }
 
     public function test_admin_records_an_actual_payment_date_for_an_approved_receipt(): void

@@ -53,13 +53,19 @@
                 </figure>
             </div>
 
-            <div class="grid gap-2 border-t border-stone-200 pt-4 text-sm text-stone-800 sm:grid-cols-2">
+            <div class="grid gap-3 border-t border-stone-200 pt-4 text-sm text-stone-800 sm:grid-cols-2">
                 <p class="wrap-anywhere">住所：{{ $restaurant->address }}</p>
                 <p>電話番号：{{ $restaurant->phone_number ?? '未入力' }}</p>
                 <p>店休日：{{ $restaurant->closed_days ?? '未設定' }}</p>
                 <p>価格帯：{{ $price }}</p>
                 <p class="wrap-anywhere">ジャンル：{{ $genres->implode('、') }}</p>
-                <p>健康ランチ手当対象：{{ $restaurant->is_healthy_lunch_eligible ? '有' : '無' }}</p>
+                <p class="flex flex-wrap items-center gap-2">
+                    @if ($restaurant->is_healthy_lunch_eligible)
+                        <x-ui.badge tone="success">健康ランチ手当対象：有</x-ui.badge>
+                    @else
+                        <x-ui.badge tone="neutral">健康ランチ手当対象：無</x-ui.badge>
+                    @endif
+                </p>
                 <div class="flex flex-wrap items-center gap-2">
                     <span>評価：</span>
                     @if ($averageRating !== null)

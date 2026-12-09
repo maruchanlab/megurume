@@ -64,14 +64,18 @@ class DailyRecommendation extends Model
     {
         return Restaurant::query()
             ->where('is_healthy_lunch_eligible', true)
-            ->whereIn('restaurants.id', Review::query()
-                ->select('restaurant_id')
-                ->groupBy('restaurant_id')
-                ->havingRaw('AVG(rating) >= ?', [self::MINIMUM_RATING]));
+            ->where(function (Builder $query): void {
+                // 口コミ未登録の店舗も含め、評価済みの店舗は平均評価3以上のみを対象にする
+                $query->whereDoesntHave('reviews')
+                    ->orWhereIn('restaurants.id', Review::query()
+                        ->select('restaurant_id')
+                        ->groupBy('restaurant_id')
+                        ->havingRaw('AVG(rating) >= ?', [self::MINIMUM_RATING]));
+            });
     }
 
     /**
-     * 有効なおすすめを維持し、空いた枠に健康ランチ手当対象で平均評価が3以上の店舗を補う。
+     * 有効なおすすめを維持し、空いた枠に健康ランチ手当対象の店舗（未評価または平均評価3以上）を補う。
      *
      * 日付の切り替えは日本時間で行う（アプリのタイムゾーン設定はUTCのため）。
      *
@@ -133,7 +137,8 @@ class DailyRecommendation extends Model
             ->filter(fn (DailyRecommendation $recommendation): bool => $recommendation->restaurant !== null
                 && ! $recommendation->restaurant->trashed()
                 && $recommendation->restaurant->is_healthy_lunch_eligible
-                && $recommendation->restaurant->reviews_avg_rating >= self::MINIMUM_RATING)
+                && ($recommendation->restaurant->reviews_avg_rating === null
+                    || $recommendation->restaurant->reviews_avg_rating >= self::MINIMUM_RATING))
             ->values();
     }
 }

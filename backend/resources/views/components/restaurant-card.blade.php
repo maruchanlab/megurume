@@ -40,7 +40,7 @@
             @endif
         </h3>
         @if ($restaurant->trashed())
-            <p class="text-sm font-semibold text-stone-700">削除済み店舗</p>
+            <div><x-ui.badge tone="neutral">削除済み店舗</x-ui.badge></div>
         @endif
         <p class="text-sm font-medium">{{ $price }}</p>
         <p class="text-sm text-stone-700">{{ $names->implode('・') }}</p>
@@ -52,7 +52,7 @@
             @endif
         </p>
         @if ($restaurant->is_healthy_lunch_eligible)
-            <p class="text-sm font-semibold text-red-800">健康ランチ手当あり</p>
+            <div><x-ui.badge tone="success">健康ランチ手当あり</x-ui.badge></div>
         @endif
     </div>
 </article>

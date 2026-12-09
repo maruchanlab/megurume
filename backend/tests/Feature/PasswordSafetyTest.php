@@ -143,7 +143,7 @@ class PasswordSafetyTest extends TestCase
             'employee_id' => $user->employee_id,
             'password' => 'password',
         ])->assertRedirect(route('login'))->assertSessionHasErrors([
-            'employee_id' => 'アカウントがロックされています。管理者に連絡してください。',
+            'employee_id' => 'ログインが制限されています。管理者に連絡をしてください',
         ]);
 
         $this->assertGuest();

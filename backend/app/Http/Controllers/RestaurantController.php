@@ -29,6 +29,7 @@ class RestaurantController extends Controller
         $showDeleted = $user->role === 'admin' && $request->boolean('deleted');
 
         $filters = $request->validated();
+        $selectedGenres = $request->selectedGenreIds();
         $genres = Genre::orderBy('display_order')->get();
 
         $restaurants = Restaurant::query()
@@ -39,10 +40,11 @@ class RestaurantController extends Controller
                 $escaped = preg_replace('/[!%_]/', '!$0', $keyword);
                 $query->whereRaw("name LIKE ? ESCAPE '!'", ['%'.$escaped.'%']);
             })
-            ->when($filters['genre'] ?? null, function (Builder $query, int|string $genreId): void {
-                $query->where(function (Builder $query) use ($genreId): void {
+            ->when($selectedGenres !== [], function (Builder $query) use ($selectedGenres): void {
+                // 複数ジャンル選択時はいずれかのジャンル枠に一致する店舗を表示する（OR検索）
+                $query->where(function (Builder $query) use ($selectedGenres): void {
                     foreach (range(1, Restaurant::MAX_GENRES) as $number) {
-                        $query->orWhere("genre_id_{$number}", $genreId);
+                        $query->orWhereIn("genre_id_{$number}", $selectedGenres);
                     }
                 });
             })
@@ -92,6 +94,7 @@ class RestaurantController extends Controller
                 ->pluck('restaurant_id')
                 ->all() : [],
             'filters' => $filters,
+            'selectedGenres' => $selectedGenres,
             'sorts' => RestaurantIndexRequest::SORTS,
             'priceOptions' => Restaurant::PRICE_OPTIONS,
         ]);

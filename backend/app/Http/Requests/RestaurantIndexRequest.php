@@ -29,6 +29,8 @@ class RestaurantIndexRequest extends FormRequest
         return [
             'keyword' => ['nullable', 'string', 'max:150'],
             'genre' => ['nullable', 'integer', Rule::exists('genres', 'id')],
+            'genres' => ['nullable', 'array'],
+            'genres.*' => ['integer', Rule::exists('genres', 'id')],
             'price_from' => ['nullable', 'integer', Rule::in(Restaurant::PRICE_OPTIONS)],
             // 下限が指定されているときだけ、下限以上かを確認する
             'price_to' => ['nullable', 'integer', Rule::in(Restaurant::PRICE_OPTIONS), ...($this->filled('price_from') ? ['gte:price_from'] : [])],
@@ -37,6 +39,22 @@ class RestaurantIndexRequest extends FormRequest
             'deleted' => ['nullable', 'boolean'],
             'sort' => ['nullable', Rule::in(array_keys(self::SORTS))],
         ];
+    }
+
+    /**
+     * 単一指定（genre）と複数指定（genres[]）をまとめて重複のないジャンルID一覧へ正規化する。
+     *
+     * @return list<int>
+     */
+    public function selectedGenreIds(): array
+    {
+        $validated = $this->validated();
+        $ids = array_map('intval', $validated['genres'] ?? []);
+        if (isset($validated['genre'])) {
+            $ids[] = (int) $validated['genre'];
+        }
+
+        return array_values(array_unique($ids));
     }
 
     /**
@@ -49,6 +67,9 @@ class RestaurantIndexRequest extends FormRequest
             'keyword.max' => '店舗名は150文字以内で入力してください。',
             'genre.integer' => '正しいジャンルを選択してください。',
             'genre.exists' => '指定されたジャンルは存在しません。',
+            'genres.array' => '正しいジャンルを選択してください。',
+            'genres.*.integer' => '正しいジャンルを選択してください。',
+            'genres.*.exists' => '指定されたジャンルは存在しません。',
             'price_from.integer' => '価格帯の下限は整数で指定してください。',
             'price_from.in' => '価格帯の下限は選択肢から指定してください。',
             'price_to.integer' => '価格帯の上限は整数で指定してください。',
@@ -68,6 +89,7 @@ class RestaurantIndexRequest extends FormRequest
         return [
             'keyword' => '店舗名',
             'genre' => 'ジャンル',
+            'genres' => 'ジャンル',
             'price_from' => '価格帯の下限',
             'price_to' => '価格帯の上限',
             'sort' => '並び替え',

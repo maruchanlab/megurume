@@ -27,10 +27,10 @@ class ReceiptController extends Controller
         $receipts = Receipt::query()
             // 提出者・店舗は論理削除済みでも表示する（Model側でwithTrashed済み）
             ->with(['user', 'restaurant'])
-            ->when($filters['date_from'] ?? null, fn ($query, string $from) => $query->whereDate('paid_on', '>=', $from))
-            ->when($filters['date_to'] ?? null, fn ($query, string $to) => $query->whereDate('paid_on', '<=', $to))
+            ->when($filters['date_from'] ?? null, fn ($query, string $from) => $query->whereDate('receipt_date', '>=', $from))
+            ->when($filters['date_to'] ?? null, fn ($query, string $to) => $query->whereDate('receipt_date', '<=', $to))
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', $status))
-            ->orderByDesc('paid_on')
+            ->orderByDesc('receipt_date')
             ->orderByDesc('submitted_at')
             ->orderByDesc('id')
             ->paginate(self::PER_PAGE)

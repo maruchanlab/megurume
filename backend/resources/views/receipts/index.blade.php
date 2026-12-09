@@ -18,7 +18,7 @@
                     :value="old('date_to', $filters['date_to'] ?? '')" :error="$errors->first('date_to')" />
                 <label for="status" class="grid gap-1.5 text-sm font-semibold text-stone-800">
                     承認状況
-                    <select id="status" name="status" class="min-h-11 rounded-md border border-stone-400 bg-white px-3 font-normal">
+                    <select id="status" name="status" class="min-h-11 rounded-md border border-stone-400 bg-white px-3 font-normal focus:border-amber-800 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-amber-800">
                         @foreach (['' => 'すべて'] + $statuses as $value => $label)
                             <option value="{{ $value }}" @selected(($filters['status'] ?? '') === $value)>{{ $label }}</option>
                         @endforeach
@@ -36,23 +36,32 @@
         @else
             <div class="overflow-x-auto rounded-md border border-stone-300 bg-white">
                 <table class="w-full text-left text-sm">
-                    <thead class="border-b border-stone-300 bg-stone-100">
+                    <thead class="border-b border-stone-300 bg-stone-100 text-stone-700">
                         <tr>
                             @foreach (['店舗名', '利用日', '金額', '承認状況', '管理者からのコメント'] as $heading)
-                                <th scope="col" class="whitespace-nowrap px-4 py-3">{{ $heading }}</th>
+                                <th scope="col" class="whitespace-nowrap px-4 py-3 {{ $heading === '金額' ? 'text-right' : '' }}">{{ $heading }}</th>
                             @endforeach
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-stone-200">
                         @foreach ($receipts as $receipt)
-                            <tr>
+                            @php
+                                $badgeTone = match ($receipt->status) {
+                                    'approved' => 'success',
+                                    'rejected' => 'danger',
+                                    default => 'warning',
+                                };
+                            @endphp
+                            <tr class="hover:bg-stone-50">
                                 <td class="px-4 py-2">
                                     <a href="{{ route('receipts.show', $receipt->id) }}" data-open-detail
                                         aria-haspopup="dialog" class="font-semibold underline underline-offset-4">{{ $receipt->restaurant_name }}</a>
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-2">{{ str_replace('-', '/', $receipt->receipt_date) }}</td>
                                 <td class="whitespace-nowrap px-4 py-2 text-right">{{ number_format($receipt->amount) }} 円</td>
-                                <td class="whitespace-nowrap px-4 py-2">{{ $statuses[$receipt->status] ?? $receipt->status }}</td>
+                                <td class="whitespace-nowrap px-4 py-2">
+                                    <x-ui.badge :tone="$badgeTone">{{ $statuses[$receipt->status] ?? $receipt->status }}</x-ui.badge>
+                                </td>
                                 <td class="min-w-40 whitespace-pre-wrap wrap-anywhere px-4 py-2">{{ $receipt->status === 'rejected' ? $receipt->rejection_comment : '' }}</td>
                             </tr>
                         @endforeach
