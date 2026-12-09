@@ -131,6 +131,24 @@ class RestaurantRegistrationTest extends TestCase
         }
     }
 
+    public function test_photo_upload_forms_load_frontend_image_compressor(): void
+    {
+        $employee = User::factory()->create(['is_initial_setup_completed' => true]);
+        $restaurant = Restaurant::factory()->create(['created_by' => $employee->id]);
+
+        $this->actingAs($employee)->get(route('restaurants.create'))
+            ->assertOk()
+            ->assertSee('js/image-compressor.js', false);
+
+        $this->actingAs($employee)->get(route('restaurants.edit', $restaurant))
+            ->assertOk()
+            ->assertSee('js/image-compressor.js', false);
+
+        $this->actingAs($employee)->get(route('receipts.create'))
+            ->assertOk()
+            ->assertSee('js/image-compressor.js', false);
+    }
+
     private function restaurantInput(): array
     {
         return [

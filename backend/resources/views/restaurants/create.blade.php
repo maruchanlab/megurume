@@ -448,7 +448,8 @@
                     accept="image/jpeg,image/png,image/webp"
                     hidden>
 
-                <p class="photo-requirements mt-1 text-sm text-stone-600">JPEG・PNG・WebP、1枚5 MiBまで</p>
+                <p class="photo-requirements mt-1 text-sm text-stone-600">JPEG・PNG・WebP（大きい写真は自動で圧縮されます／1枚5 MiBまで）</p>
+                <p id="restaurant-photo-status" data-restaurant-photo-status role="status" class="photo-requirements mt-1 text-sm text-stone-600" hidden></p>
                 <p id="restaurant-photo-error" data-restaurant-photo-error role="alert" class="mt-2 text-sm text-red-800" hidden></p>
                 @error('store_image')
                 <p>{{ $message }}</p>
@@ -513,6 +514,7 @@
                     <h3 id="modalTitle">写真</h3>
 
                     <!-- 写真プレビュー -->
+                    <p id="restaurant-photo-modal-status" data-restaurant-photo-status role="status" class="photo-requirements mt-2 text-sm text-stone-600" hidden></p>
                     <p id="restaurant-photo-modal-error" data-restaurant-photo-error role="alert" class="mt-2 text-sm text-red-800" hidden></p>
                     <div class="preview-area">
                         <img
@@ -543,6 +545,7 @@
     </main>
 
     @push('scripts')
+        <script src="{{ asset('js/image-compressor.js') }}"></script>
         <script src="{{ asset('js/restaurant-photo-input.js') }}"></script>
         <script>
         const storeInput = document.getElementById('store_image');
@@ -561,9 +564,12 @@
 
         let currentType = null;
         let previewUrls = [];
+        let photoSelectionSeq = 0;
 
         // 写真選択画面を開く
         function openPhotoDialog(type) {
+            photoSelectionSeq++;
+            cancelRestaurantPhotoPreparation();
             showRestaurantPhotoError();
             currentType = type;
 
@@ -596,20 +602,22 @@
             // 同じファイルを再選択できるようにする
             picker.value = '';
 
-            picker.onchange = function() {
+            picker.onchange = async function() {
                 if (this.files.length === 0) {
                     return;
                 }
 
-                const selected = this.files[0];
-                if (!validateRestaurantPhoto(selected)) {
+                const seq = ++photoSelectionSeq;
+                const selectedType = currentType;
+                const prepared = await prepareRestaurantPhoto(this.files[0]);
+                if (!prepared || seq !== photoSelectionSeq || selectedType !== currentType) {
                     return;
                 }
 
-                if (currentType === 'store') {
-                    pendingStore = selected;
+                if (selectedType === 'store') {
+                    pendingStore = prepared;
                 } else {
-                    pendingFood = selected;
+                    pendingFood = prepared;
                 }
 
                 showPreview();
@@ -759,13 +767,18 @@
 
         // ポップアップを閉じる共通処理
         function closeModal() {
+            photoSelectionSeq++;
+            cancelRestaurantPhotoPreparation();
             showRestaurantPhotoError();
             document.getElementById('photoModal').hidden = true;
 
             clearPreviewUrls();
 
             document.getElementById('previewImage').src = '';
-            document.getElementById('foodPreview').innerHTML = '';
+            const foodPreview = document.getElementById('foodPreview');
+            if (foodPreview) {
+                foodPreview.innerHTML = '';
+            }
 
             pendingStore = null;
             pendingFood = [];

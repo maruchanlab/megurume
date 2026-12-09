@@ -17,7 +17,9 @@
                             </div>
                         </div>
                         <input type="file" name="image" id="image" accept="image/jpeg,image/png" class="max-w-full text-sm file:mr-3 file:rounded-md file:border file:border-stone-300 file:bg-white file:px-3 file:py-2" required>
-                        <p class="mt-1 text-sm text-stone-600">JPEG・PNG、2 MiBまで</p>
+                        <p class="mt-1 text-sm text-stone-600">JPEG・PNG（大きい写真は自動で圧縮されます／2 MiBまで）</p>
+                        <p id="receipt-photo-status" role="status" class="mt-1 text-sm text-stone-600" hidden></p>
+                        <p id="receipt-photo-error" role="alert" class="mt-1 text-sm text-red-800" hidden></p>
                     </div>
                 </div>
                 <div>
@@ -66,6 +68,7 @@
         </x-ui.panel>
     </main>
     @push('scripts')
+        <script src="{{ asset('js/image-compressor.js') }}"></script>
         <script>
             {!! file_get_contents(resource_path('js/receipt-form.js')) !!}
         </script>
