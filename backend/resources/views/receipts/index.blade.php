@@ -50,7 +50,7 @@
                             </td>
                             <td class="whitespace-nowrap px-4 py-2">{{ str_replace('-', '/', $receipt->receipt_date) }}</td>
                             <td class="whitespace-nowrap px-4 py-2 text-right">{{ number_format($receipt->amount) }} 円</td>
-                            <td class="whitespace-nowrap px-4 py-2">{{ $statuses[$receipt->status] ?? $receipt->status }}</td>
+                            <td class="whitespace-nowrap px-4 py-2"><x-ui.receipt-status :status="$receipt->status" /></td>
                             <td class="min-w-40 whitespace-pre-wrap wrap-anywhere px-4 py-2">{{ $receipt->status === 'rejected' ? $receipt->rejection_comment : '' }}</td>
                         </tr>
                     @endforeach
@@ -58,7 +58,7 @@
             </table>
         </div>
         <p class="text-sm text-stone-600">全{{ $receipts->total() }}件中 {{ $receipts->firstItem() }}〜{{ $receipts->lastItem() }}件を表示（提出日の新しい順）</p>
-        {{ $receipts->links() }}
+        {{ $receipts->links('partials.pagination') }}
     @endif
 
     <x-ui.detail-dialog title="提出領収書確認" />

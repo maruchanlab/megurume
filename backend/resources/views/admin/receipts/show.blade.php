@@ -28,11 +28,7 @@
                 <dd>{{ $receipt->paid_on?->format('Y/m/d') ?? '未払い' }}</dd>
                 <dt>承認状態</dt>
                 <dd>
-                    @switch($receipt->status)
-                        @case(\App\Models\Receipt::STATUS_APPROVED) 承認 @break
-                        @case(\App\Models\Receipt::STATUS_REJECTED) 却下 @break
-                        @default 未承認
-                    @endswitch
+                    <x-ui.receipt-status :status="$receipt->status" />
                 </dd>
                 @if ($receipt->status === \App\Models\Receipt::STATUS_REJECTED)
                     <dt>却下コメント</dt>

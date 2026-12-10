@@ -11,7 +11,7 @@
 </figure>
 <h3 class="font-semibold">備考</h3>
 <div class="mt-1 rounded-md border border-stone-200 bg-stone-50 p-3">
-    <p>承認状況：{{ $statuses[$receipt->status] ?? $receipt->status }}</p>
+    <p>承認状況：<x-ui.receipt-status :status="$receipt->status" /></p>
     @if ($receipt->status === 'rejected')
         <p class="whitespace-pre-line break-words">却下理由：{{ $receipt->rejection_comment }}</p>
     @endif

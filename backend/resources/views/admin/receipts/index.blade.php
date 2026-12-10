@@ -58,11 +58,7 @@
                             <td class="whitespace-nowrap px-4 py-2">{{ $receipt->submitted_at->timezone('Asia/Tokyo')->format('Y/m/d') }}</td>
                             <td class="whitespace-nowrap px-4 py-2">{{ $receipt->paid_on?->format('Y/m/d') ?? '未払い' }}</td>
                             <td class="whitespace-nowrap px-4 py-2">
-                                @switch($receipt->status)
-                                    @case(\App\Models\Receipt::STATUS_APPROVED) 承認 @break
-                                    @case(\App\Models\Receipt::STATUS_REJECTED) 却下 @break
-                                    @default 未承認
-                                @endswitch
+                                <x-ui.receipt-status :status="$receipt->status" />
                             </td>
                             <td class="px-4 py-2">
                                 <x-ui.button variant="secondary" :href="route('admin.receipts.show', $receipt)" class="whitespace-nowrap"
@@ -74,7 +70,7 @@
             </table>
         </div>
 
-        {{ $receipts->links() }}
+        {{ $receipts->links('partials.pagination') }}
     @endif
     <x-ui.detail-dialog title="領収書確認・承認可否" />
 

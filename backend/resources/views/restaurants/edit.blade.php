@@ -5,7 +5,7 @@
         .modal {
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.4);
+            background: rgb(28 25 23 / 40%);
             display: flex;
             justify-content: center;
             align-items: center;
@@ -14,18 +14,6 @@
 
         .modal[hidden] {
             display: none;
-        }
-
-        .modal-content {
-            position: relative;
-            width: min(24rem, calc(100% - 2rem));
-            border-radius: 0.5rem;
-            max-height: 80vh;
-            overflow-y: auto;
-            padding: 20px;
-            background: white;
-            border: 1px solid #999;
-            text-align: center;
         }
 
         .close-button {
@@ -42,7 +30,7 @@
             width: 200px;
             height: 130px;
             margin: 20px auto;
-            border: 2px solid #555;
+            border: 2px solid #78716c;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -75,7 +63,7 @@
         .remove-file {
             border: none;
             background: none;
-            color: red;
+            color: var(--color-red-800, #991b1b);
             font-size: 20px;
             font-weight: bold;
             cursor: pointer;
@@ -83,7 +71,7 @@
 
         .genre-select-button {
             padding: 8px 16px;
-            border: 1px solid #888;
+            border: 1px solid #a8a29e;
             background: white;
             cursor: pointer;
             border-radius: 5px;
@@ -95,7 +83,7 @@
             gap: 6px;
             margin-top: 10px;
             padding: 10px;
-            border: 1px solid #ccc;
+            border: 1px solid #d6d3d1;
             border-radius: 5px;
         }
 
@@ -105,7 +93,7 @@
 
         .genre-option {
             padding: 6px 12px;
-            border: 1px solid #aaa;
+            border: 1px solid #a8a29e;
             background: white;
             border-radius: 15px;
             cursor: pointer;
@@ -125,7 +113,7 @@
         .closed-day-button {
             width: 100%;
             min-height: 44px;
-            border: 1px solid #aaa;
+            border: 1px solid #a8a29e;
             border-radius: 5px;
             background: white;
             cursor: pointer;
@@ -171,15 +159,13 @@
         }
 
         /* テキスト・数値入力欄 */
-        #editForm input[type="text"],
-        #editForm input[type="tel"],
         #editForm input[type="number"] {
             display: block;
             width: 100%;
             max-width: 400px;
             box-sizing: border-box;
             padding: 10px;
-            border: 1px solid #ccc;
+            border: 1px solid #d6d3d1;
             border-radius: 5px;
             font-size: 15px;
         }
@@ -204,7 +190,7 @@
 
         /* 必須マーク */
         .required-mark {
-            color: red;
+            color: var(--color-red-800, #991b1b);
             font-size: 14px;
             font-weight: bold;
             vertical-align: super;
@@ -233,7 +219,7 @@
             height: 28px;
             border: none;
             border-radius: 50%;
-            background: #e53935;
+            background: #991b1b;
             color: white;
             font-size: 21px;
             font-weight: bold;
@@ -242,7 +228,7 @@
         }
 
         .image-remove-button:hover {
-            background: #b71c1c;
+            background: #7f1d1d;
         }
             }
         </style>
@@ -268,52 +254,16 @@
         @method('PUT')
 
         <!-- 店舗名 -->
-        <div>
-            <label for="name">
-                店舗名<span class="required-mark">*</span>
-            </label>
-            <input
-                type="text"
-                id="name"
-                name="name"
-                value="{{ old('name', $restaurant->name) }}"
-                maxlength="150"
-                required>
-            @error('name')
-            <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
-            @enderror
-        </div>
+        <x-ui.input id="name" name="name" label="店舗名" type="text" maxlength="150"
+            :value="old('name', $restaurant->name)" :error="$errors->first('name')" required />
 
         <!-- 住所 -->
-        <div>
-            <label for="address">
-                住所<span class="required-mark">*</span>
-            </label>
-            <input
-                type="text"
-                id="address"
-                name="address"
-                value="{{ old('address', $restaurant->address) }}"
-                maxlength="255"
-                required>
-            @error('address')
-            <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
-            @enderror
-        </div>
+        <x-ui.input id="address" name="address" label="住所" type="text" maxlength="255"
+            :value="old('address', $restaurant->address)" :error="$errors->first('address')" required />
 
         <!-- 電話番号 -->
-        <div>
-            <label for="phone_number">電話番号</label>
-            <input
-                type="tel"
-                id="phone_number"
-                name="phone_number"
-                value="{{ old('phone_number', $restaurant->phone_number) }}"
-                maxlength="20">
-            @error('phone_number')
-            <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
-            @enderror
-        </div>
+        <x-ui.input id="phone_number" name="phone_number" label="電話番号" type="tel" maxlength="20"
+            :value="old('phone_number', $restaurant->phone_number)" :error="$errors->first('phone_number')" />
 
         <!-- 店休日 -->
         <div>
@@ -597,7 +547,7 @@
 
         <!-- 編集確認ポップアップ -->
         <div id="editModal" class="modal" hidden>
-            <div class="modal-content">
+            <div class="relative max-h-[80dvh] w-[calc(100%_-_2rem)] max-w-md overflow-y-auto rounded-md border border-stone-300 bg-white p-5 text-center text-stone-900 shadow-lg sm:p-6">
 
                 <button
                     type="button"
@@ -609,20 +559,20 @@
                 <p>この店舗情報を編集します。</p>
 
                 <div class="modal-buttons">
-                    <button type="button" onclick="closeEditModal()">
+                    <x-ui.button variant="secondary" onclick="closeEditModal()">
                         キャンセル
-                    </button>
+                    </x-ui.button>
 
-                    <button type="button" onclick="submitEditForm()">
+                    <x-ui.button variant="primary" onclick="submitEditForm()">
                         編集する
-                    </button>
+                    </x-ui.button>
                 </div>
             </div>
         </div>
 
         <!-- 写真確認ポップアップ -->
         <div id="photoModal" class="modal" hidden>
-            <div class="modal-content">
+            <div class="relative max-h-[80dvh] w-[calc(100%_-_2rem)] max-w-md overflow-y-auto rounded-md border border-stone-300 bg-white p-5 text-center text-stone-900 shadow-lg sm:p-6">
 
                 <button
                     type="button"
@@ -643,17 +593,13 @@
                 </div>
 
                 <div class="modal-buttons">
-                    <button
-                        type="button"
-                        onclick="reselectPhoto()">
+                    <x-ui.button variant="secondary" onclick="reselectPhoto()">
                         再選択
-                    </button>
+                    </x-ui.button>
 
-                    <button
-                        type="button"
-                        onclick="confirmPhoto()">
+                    <x-ui.button variant="primary" onclick="confirmPhoto()">
                         登録
-                    </button>
+                    </x-ui.button>
                 </div>
             </div>
         </div>
@@ -681,7 +627,7 @@
 
                 <!-- 削除確認ポップアップ -->
                 <div id="deleteModal" class="modal" hidden>
-                    <div class="modal-content">
+                    <div class="relative max-h-[80dvh] w-[calc(100%_-_2rem)] max-w-md overflow-y-auto rounded-md border border-stone-300 bg-white p-5 text-center text-stone-900 shadow-lg sm:p-6">
 
                         <button
                             type="button"
@@ -693,13 +639,13 @@
                         <p class="wrap-anywhere">「{{ $restaurant->name }}」の店舗情報を削除します。</p>
 
                         <div class="modal-buttons">
-                            <button type="button" onclick="closeDeleteModal()">
+                            <x-ui.button variant="secondary" onclick="closeDeleteModal()">
                                 キャンセル
-                            </button>
+                            </x-ui.button>
 
-                            <button type="submit">
+                            <x-ui.button type="submit" variant="danger">
                                 削除する
-                            </button>
+                            </x-ui.button>
                         </div>
                     </div>
                 </div>

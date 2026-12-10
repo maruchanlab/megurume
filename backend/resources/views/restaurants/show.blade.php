@@ -149,6 +149,6 @@
         @empty
             <x-ui.panel>{{ $showDeletedReviews ? '削除済みの口コミはありません。' : '口コミはありません。' }}</x-ui.panel>
         @endforelse
-        {{ $reviews->links() }}
+        {{ $reviews->links('partials.pagination') }}
     </section>
 </x-layouts.page>
