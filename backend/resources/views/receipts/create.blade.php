@@ -7,12 +7,12 @@
         <form action="{{ route('receipts.store') }}" method="post" enctype="multipart/form-data" class="space-y-5">
             @csrf
             <div>
-                <label for="image" class="block font-semibold">レシート・領収書の写真</label>
+                <label for="image" class="block text-sm font-semibold text-stone-800">レシート・領収書の写真</label>
                 <div class="mt-1 rounded-md border border-stone-300 bg-stone-50 p-3">
                     <div id="photo" hidden>
                         <div class="relative mx-auto mb-2 w-fit">
                             <img id="preview" class="max-h-48 max-w-full" alt="選択した領収書">
-                            <button type="button" id="clear-photo" aria-label="選択した写真を削除" class="absolute right-0 top-0 rounded border bg-white px-2 text-lg">×</button>
+                            <button type="button" id="clear-photo" aria-label="選択した写真を削除" class="absolute right-1 top-1 grid size-9 cursor-pointer place-items-center rounded-md border border-stone-300 bg-white text-red-800 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-amber-800">×</button>
                         </div>
                     </div>
                     <input type="file" name="image" id="image" accept="image/jpeg,image/png" class="max-w-full text-sm file:mr-3 file:rounded-md file:border file:border-stone-300 file:bg-white file:px-3 file:py-2" required>
@@ -23,9 +23,9 @@
             </div>
             <div>
                 <fieldset>
-                    <legend class="font-semibold">店舗名</legend>
+                    <legend class="text-sm font-semibold text-stone-800">店舗名</legend>
                     @if ($restaurants->isEmpty())
-                        <p role="status" class="rounded border p-2">現在、選択できる健康ランチ対象店舗はありません。</p>
+                        <x-ui.alert class="mt-1">現在、選択できる健康ランチ対象店舗はありません。</x-ui.alert>
                     @else
                         @php
                             $initialStore = $restaurants->firstWhere('id', old('restaurant_id', $selected));
@@ -33,13 +33,13 @@
                         @endphp
                         <details id="store-picker" class="mt-1 rounded-md border border-stone-400 bg-white">
                             <summary class="min-h-11 cursor-pointer px-3 py-2.5"><span id="selected-store">{{ $initialStore?->name ?? '店舗を選択してください' }}</span></summary>
-                            <div class="border-t p-2">
-                                <input hidden id="store-search" type="search" aria-label="店舗名で絞り込み" placeholder="店舗名で絞り込み" autocomplete="off" class="mb-2 w-full rounded border p-2">
+                            <div class="border-t border-stone-200 p-2">
+                                <input hidden id="store-search" type="search" aria-label="店舗名で絞り込み" placeholder="店舗名で絞り込み" autocomplete="off" class="mb-2 min-h-11 w-full rounded-md border border-stone-400 px-3 py-2 focus-visible:outline-2 focus-visible:outline-amber-800">
                                 <div class="max-h-56 overflow-y-auto">
                                     @foreach ($restaurants as $restaurant)
                                         <div data-store-row>
                                             <label class="flex cursor-pointer items-center gap-2 p-2">
-                                                <input type="radio" name="restaurant_id" value="{{ $restaurant->id }}" data-name="{{ $restaurant->name }}" @checked($initialStore?->id == $restaurant->id)>
+                                                <input type="radio" class="accent-stone-800" name="restaurant_id" value="{{ $restaurant->id }}" data-name="{{ $restaurant->name }}" @checked($initialStore?->id == $restaurant->id)>
                                                 <span>{{ $restaurant->name }}@if ($nameCounts[$restaurant->name] > 1)（店舗ID {{ $restaurant->id }}）@endif</span>
                                             </label>
                                         </div>

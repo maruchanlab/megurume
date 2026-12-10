@@ -58,9 +58,8 @@
 
         @unless ($user->trashed())
         {{-- ユーザー情報編集ポップアップ（入力エラーで戻ったときは開いた状態にする） --}}
-        <dialog id="user-edit" aria-labelledby="user-edit-title"
-            @if ($editErrors->any()) data-reopen @endif
-            class="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-xl overflow-y-auto rounded-md border border-stone-300 bg-white p-5 text-stone-900 backdrop:bg-stone-900/40 sm:p-6">
+        <x-ui.dialog id="user-edit" aria-labelledby="user-edit-title"
+            :data-reopen="($editErrors->any()) ? '' : null" width="max-w-xl">
             <div class="mb-5 flex items-center justify-between gap-4">
                 <h2 id="user-edit-title" class="text-xl font-semibold">ユーザー情報編集</h2>
                 {{-- × --}}
@@ -94,7 +93,7 @@
                     <x-ui.button type="submit">完了</x-ui.button>
                 </div>
             </form>
-        </dialog>
+        </x-ui.dialog>
 
         @endunless
     </section>

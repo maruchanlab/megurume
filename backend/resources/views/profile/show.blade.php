@@ -33,9 +33,8 @@
         </x-ui.button>
     </x-ui.panel>
 
-    <dialog id="profile-edit" aria-labelledby="profile-edit-title"
-        @if ($errors->getBag('profile')->any()) data-reopen @endif
-        class="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-xl overflow-y-auto rounded-md border border-stone-300 bg-white p-5 text-stone-900 backdrop:bg-stone-900/40 sm:p-6">
+    <x-ui.dialog id="profile-edit" aria-labelledby="profile-edit-title"
+        :data-reopen="($errors->getBag('profile')->any()) ? '' : null" width="max-w-xl">
         <div class="mb-5 flex items-center justify-between gap-4">
             <h2 id="profile-edit-title" class="text-xl font-semibold">ユーザー情報編集</h2>
             <form method="dialog">
@@ -71,7 +70,7 @@
                 <x-ui.button type="submit" class="w-full sm:w-auto">完了</x-ui.button>
             </div>
         </form>
-    </dialog>
+    </x-ui.dialog>
 
     @push('scripts')
         <script>

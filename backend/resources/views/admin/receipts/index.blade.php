@@ -20,12 +20,12 @@
 
             <label for="status" class="grid gap-1.5 text-sm font-semibold text-stone-800">
                 承認状態
-                <select id="status" name="status" class="min-h-11 rounded-md border border-stone-400 bg-white px-3 font-normal">
+                <x-ui.select id="status" name="status">
                     <option value="">すべて</option>
                     @foreach ([\App\Models\Receipt::STATUS_PENDING => '未承認', \App\Models\Receipt::STATUS_APPROVED => '承認', \App\Models\Receipt::STATUS_REJECTED => '却下'] as $value => $label)
                         <option value="{{ $value }}" @selected(($filters['status'] ?? null) === $value)>{{ $label }}</option>
                     @endforeach
-                </select>
+                </x-ui.select>
             </label>
 
             <x-ui.button type="submit">絞り込む</x-ui.button>
@@ -35,40 +35,38 @@
     @if ($receipts->isEmpty())
         <x-ui.panel>該当する領収書はありません。</x-ui.panel>
     @else
-        <div class="overflow-x-auto rounded-md border border-stone-300 bg-white">
-            <table class="w-full text-left text-sm">
-                <thead class="border-b border-stone-300 bg-stone-100">
+        <x-ui.table min-width="min-w-[46rem]" label="社員から提出された領収書">
+            <thead class="border-b border-stone-300 bg-stone-100">
+                <tr>
+                    <th scope="col" class="px-4 py-3">提出者</th>
+                    <th scope="col" class="whitespace-nowrap px-4 py-3">店舗名</th>
+                    <th scope="col" class="whitespace-nowrap px-4 py-3">金額</th>
+                    <th scope="col" class="whitespace-nowrap px-4 py-3">提出日</th>
+                    <th scope="col" class="whitespace-nowrap px-4 py-3">支払日</th>
+                    <th scope="col" class="whitespace-nowrap px-4 py-3">承認状態</th>
+                    <th scope="col" class="px-4 py-3">操作</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-stone-200">
+                @foreach ($receipts as $receipt)
                     <tr>
-                        <th scope="col" class="px-4 py-3">提出者</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">店舗名</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">金額</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">提出日</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">支払日</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">承認状態</th>
-                        <th scope="col" class="px-4 py-3">操作</th>
+                        {{-- 削除済みの提出者も、削除前の氏名をそのまま表示する --}}
+                        <td class="px-4 py-2">{{ $receipt->user->full_name }}</td>
+                        <td class="px-4 py-2">{{ $receipt->restaurant->name }}</td>
+                        <td class="whitespace-nowrap px-4 py-2">{{ number_format($receipt->amount) }}円</td>
+                        <td class="whitespace-nowrap px-4 py-2">{{ $receipt->submitted_at->timezone('Asia/Tokyo')->format('Y/m/d') }}</td>
+                        <td class="whitespace-nowrap px-4 py-2">{{ $receipt->paid_on?->format('Y/m/d') ?? '未払い' }}</td>
+                        <td class="whitespace-nowrap px-4 py-2">
+                            <x-ui.receipt-status :status="$receipt->status" />
+                        </td>
+                        <td class="px-4 py-2">
+                            <x-ui.button variant="secondary" :href="route('admin.receipts.show', $receipt)" class="whitespace-nowrap"
+                                aria-haspopup="dialog" data-open-detail>確認</x-ui.button>
+                        </td>
                     </tr>
-                </thead>
-                <tbody class="divide-y divide-stone-200">
-                    @foreach ($receipts as $receipt)
-                        <tr>
-                            {{-- 削除済みの提出者も、削除前の氏名をそのまま表示する --}}
-                            <td class="px-4 py-2">{{ $receipt->user->full_name }}</td>
-                            <td class="px-4 py-2">{{ $receipt->restaurant->name }}</td>
-                            <td class="whitespace-nowrap px-4 py-2">{{ number_format($receipt->amount) }}円</td>
-                            <td class="whitespace-nowrap px-4 py-2">{{ $receipt->submitted_at->timezone('Asia/Tokyo')->format('Y/m/d') }}</td>
-                            <td class="whitespace-nowrap px-4 py-2">{{ $receipt->paid_on?->format('Y/m/d') ?? '未払い' }}</td>
-                            <td class="whitespace-nowrap px-4 py-2">
-                                <x-ui.receipt-status :status="$receipt->status" />
-                            </td>
-                            <td class="px-4 py-2">
-                                <x-ui.button variant="secondary" :href="route('admin.receipts.show', $receipt)" class="whitespace-nowrap"
-                                    aria-haspopup="dialog" data-open-detail>確認</x-ui.button>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
+                @endforeach
+            </tbody>
+        </x-ui.table>
 
         {{ $receipts->links('partials.pagination') }}
     @endif

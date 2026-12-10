@@ -1,218 +1,38 @@
 <x-layouts.page title="店舗情報登録" content-width="max-w-3xl">
-    @push('styles')
-        <style>
-            @scope (.restaurant-form) {
-        .modal {
-            position: fixed;
-            inset: 0;
-            background: rgb(28 25 23 / 40%);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-        }
-
-        .modal[hidden] {
-            display: none;
-        }
-
-        .close-button {
-            position: absolute;
-            top: 8px;
-            right: 10px;
-            border: none;
-            background: none;
-            font-size: 24px;
-            cursor: pointer;
-        }
-
-        .preview-area {
-            width: 200px;
-            height: 130px;
-            margin: 20px auto;
-            border: 2px solid #78716c;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .preview-area img {
-            max-width: 100%;
-            max-height: 100%;
-            object-fit: contain;
-        }
-
-        .food-preview-list {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            margin: 20px 0;
-        }
-
-        .food-preview-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            text-align: left;
-        }
-
-        .food-preview-item img {
-            width: 65px;
-            height: 55px;
-            object-fit: cover;
-        }
-
-        .food-preview-item span {
-            overflow-wrap: anywhere;
-        }
-
-        .modal-buttons {
-            display: flex;
-            justify-content: center;
-            gap: 30px;
-            margin-top: 20px;
-        }
-
-        .selected-file-row {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            margin: 5px 0;
-        }
-
-        .selected-file-row input {
-            width: min(220px, 100%);
-        }
-
-        .remove-file {
-            border: none;
-            background: none;
-            color: var(--color-red-800, #991b1b);
-            font-size: 20px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-
-        .genre-select-button {
-            padding: 8px 16px;
-            border: 1px solid #a8a29e;
-            background: white;
-            cursor: pointer;
-            border-radius: 5px;
-        }
-
-        .genre-list {
-            display: none;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-top: 10px;
-            padding: 10px;
-            border: 1px solid #d6d3d1;
-            border-radius: 5px;
-        }
-
-        .genre-list.open {
-            display: flex;
-        }
-
-        .genre-option {
-            padding: 6px 12px;
-            border: 1px solid #a8a29e;
-            background: white;
-            border-radius: 15px;
-            cursor: pointer;
-        }
-
-        .genre-option.selected {
-            background: var(--color-amber-50, #fffbeb);
-            border-color: var(--color-amber-700, #a16207);
-            color: var(--color-amber-950, #451a03);
-        }
-
-        .selected-genres {
-            margin-top: 10px;
-        }
-
-        /* 店休日ボタン */
-        .closed-day-button {
-            width: 100%;
-            min-height: 44px;
-            border: 1px solid #a8a29e;
-            border-radius: 5px;
-            background: white;
-            cursor: pointer;
-            font-size: 14px;
-        }
-
-        .closed-day-button.selected {
-            background: var(--color-amber-50, #fffbeb);
-            border-color: var(--color-amber-700, #a16207);
-            color: var(--color-amber-950, #451a03);
-        }
-
-        /* 各入力項目 */
-        #createForm>div:not(.modal) {
-            margin-bottom: 22px;
-        }
-
-        #createForm>div:not(.modal)>label:first-child {
-            display: block;
-            font-weight: bold;
-            margin-bottom: 8px;
-        }
-
-        /* テキスト・数値入力欄 */
-        #createForm input[type="number"] {
-            padding: 10px;
-            border: 1px solid #d6d3d1;
-            border-radius: 5px;
-            font-size: 15px;
-            box-sizing: border-box;
-        }
-
-        /* 必須マーク */
-        .required-mark {
-            color: var(--color-red-800, #991b1b);
-            font-size: 14px;
-            font-weight: bold;
-            vertical-align: super;
-            margin-left: 3px;
-        }
-
-            }
-        </style>
-    @endpush
-
-    <x-ui.panel class="restaurant-form">
+    <x-ui.panel>
 
     <form
         id="createForm"
         method="POST"
         action="{{ route('restaurants.store') }}"
-        enctype="multipart/form-data">
+        enctype="multipart/form-data" class="grid gap-5 sm:grid-cols-2">
         @csrf
 
         <!-- 店舗名 -->
-        <x-ui.input id="name" name="name" label="店舗名" type="text" maxlength="150"
+        <div class="sm:col-span-2">
+            <x-ui.input id="name" name="name" label="店舗名" type="text" maxlength="150"
             :value="old('name')" :error="$errors->first('name')" required />
+        </div>
 
         <!-- 住所 -->
-        <x-ui.input id="address" name="address" label="住所" type="text" maxlength="255"
+        <div class="sm:col-span-2">
+            <x-ui.input id="address" name="address" label="住所" type="text" maxlength="255"
             :value="old('address')" :error="$errors->first('address')" required />
+        </div>
 
         <!-- 電話番号 -->
         <x-ui.input id="phone_number" name="phone_number" label="電話番号" type="tel" maxlength="20"
             :value="old('phone_number')" :error="$errors->first('phone_number')" />
 
         <!-- 店休日 -->
-        <div>
-            <label>店休日</label>
+        <div class="min-w-0 space-y-2">
+            <label class="block text-sm font-semibold text-stone-800">店休日</label>
 
             <div class="mt-2 grid max-w-xs grid-cols-7 gap-1 sm:gap-2">
                 @foreach (['月', '火', '水', '木', '金', '土', '日'] as $day)
                 <button
                     type="button"
-                    class="closed-day-button"
+                    class="closed-day-button min-h-11 min-w-0 cursor-pointer rounded-md border border-stone-400 bg-white text-sm font-semibold text-stone-800 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800 [&.selected]:border-amber-700 [&.selected]:bg-amber-50 [&.selected]:text-amber-950"
                     data-day="{{ $day }}"
                     onclick="toggleClosedDay(this)">
                     {{ $day }}
@@ -233,8 +53,8 @@
         </div>
 
         <!-- 価格帯 -->
-        <div>
-            <label>価格帯</label>
+        <div class="min-w-0 space-y-2">
+            <label class="block text-sm font-semibold text-stone-800">価格帯</label>
 
             <div class="grid max-w-sm grid-cols-[auto_minmax(0,1fr)_auto_auto_minmax(0,1fr)] items-center gap-1 sm:gap-2">
                 <label for="price_min">￥</label>
@@ -242,7 +62,7 @@
                     type="number"
                     id="price_min"
                     aria-label="最低価格"
-                    class="w-full min-w-0"
+                    class="min-h-11 w-full min-w-0 rounded-md border border-stone-400 bg-white px-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-amber-800"
                     name="price_min"
                     value="{{ old('price_min') }}"
                     min="0">
@@ -254,7 +74,7 @@
                     type="number"
                     id="price_max"
                     aria-label="最高価格"
-                    class="w-full min-w-0"
+                    class="min-h-11 w-full min-w-0 rounded-md border border-stone-400 bg-white px-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-amber-800"
                     name="price_max"
                     value="{{ old('price_max') }}"
                     min="0">
@@ -270,26 +90,21 @@
         </div>
 
         <!-- ジャンル -->
-        <div>
-            <label>
-                ジャンル<span class="required-mark">*</span>
+        <div class="min-w-0 space-y-2">
+            <label class="block text-sm font-semibold text-stone-800">
+                ジャンル<span class="ml-1 text-red-800">*</span>
             </label>
 
             <!-- ジャンル選択ボタン -->
             <div>
-                <button
-                    type="button"
-                    class="genre-select-button"
-                    onclick="toggleGenreList()">
-                    ジャンルを選択
-                </button>
+                <x-ui.button variant="secondary" onclick="toggleGenreList()">ジャンルを選択</x-ui.button>
             </div>
             <!-- ジャンル一覧 -->
-            <div id="genreList" class="genre-list">
+            <div id="genreList" class="hidden flex-wrap gap-2 rounded-md border border-stone-200 bg-stone-50 p-3">
                 @foreach ($genres as $genre)
                 <button
                     type="button"
-                    class="genre-option"
+                    class="genre-option px-3 py-2 min-h-11 min-w-0 cursor-pointer rounded-md border border-stone-400 bg-white text-sm font-semibold text-stone-800 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800 [&.selected]:border-amber-700 [&.selected]:bg-amber-50 [&.selected]:text-amber-950"
                     data-id="{{ $genre->id }}"
                     data-name="{{ $genre->name }}"
                     onclick="toggleGenre(this)">
@@ -315,16 +130,12 @@
         </div>
 
         <!-- 店舗写真 -->
-        <div>
-            <label>店舗写真</label>
+        <div class="min-w-0 space-y-2">
+            <label class="block text-sm font-semibold text-stone-800">店舗写真</label>
 
             <div id="storeFileList"></div>
 
-            <button
-                type="button"
-                onclick="openPhotoDialog('store')">
-                ファイルを選択
-            </button>
+            <x-ui.button variant="secondary" onclick="openPhotoDialog('store')">ファイルを選択</x-ui.button>
 
             <!-- 実際に送信する入力欄 -->
             <input
@@ -341,8 +152,8 @@
                 accept="image/jpeg,image/png,image/webp"
                 hidden>
 
-            <p class="photo-requirements mt-1 text-sm text-stone-600">JPEG・PNG・WebP（大きい写真は自動で圧縮されます／1枚5 MiBまで）</p>
-            <p id="restaurant-photo-status" data-restaurant-photo-status role="status" class="photo-requirements mt-1 text-sm text-stone-600" hidden></p>
+            <p class="mt-1 text-sm text-stone-600">JPEG・PNG・WebP（大きい写真は自動で圧縮されます／1枚5 MiBまで）</p>
+            <p id="restaurant-photo-status" data-restaurant-photo-status role="status" class="mt-1 text-sm text-stone-600" hidden></p>
             <p id="restaurant-photo-error" data-restaurant-photo-error role="alert" class="mt-2 text-sm text-red-800" hidden></p>
             @error('store_image')
             <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
@@ -350,16 +161,12 @@
         </div>
 
         <!-- 料理写真 -->
-        <div>
-            <label>料理写真（最大5枚）</label>
+        <div class="min-w-0 space-y-2">
+            <label class="block text-sm font-semibold text-stone-800">料理写真（最大5枚）</label>
 
             <div id="foodFileList"></div>
 
-            <button
-                type="button"
-                onclick="openPhotoDialog('food')">
-                ファイルを選択
-            </button>
+            <x-ui.button variant="secondary" onclick="openPhotoDialog('food')">ファイルを選択</x-ui.button>
 
             <!-- 実際に送信する入力欄 -->
             <input
@@ -387,46 +194,33 @@
         </div>
 
         <!-- 登録・キャンセルボタン -->
-        <div class="mt-6 flex flex-wrap justify-between gap-3 border-t border-stone-200 pt-4">
+        <div class="flex flex-wrap justify-between gap-3 border-t border-stone-200 pt-4 sm:col-span-2">
             <x-ui.button variant="secondary" :href="route('home')">キャンセル</x-ui.button>
             <x-ui.button type="submit">登録</x-ui.button>
         </div>
 
         <!-- 写真確認ポップアップ -->
-        <div id="photoModal" class="modal" hidden>
-            <div class="relative max-h-[80dvh] w-[calc(100%_-_2rem)] max-w-md overflow-y-auto rounded-md border border-stone-300 bg-white p-5 text-center text-stone-900 shadow-lg sm:p-6">
-
-                <button
-                    type="button"
-                    class="close-button"
-                    onclick="closePhotoDialog()">
-                    ×
-                </button>
-
-                <h3 id="modalTitle">写真</h3>
-
-                <!-- 写真プレビュー -->
-                <p id="restaurant-photo-modal-status" data-restaurant-photo-status role="status" class="photo-requirements mt-2 text-sm text-stone-600" hidden></p>
-                <p id="restaurant-photo-modal-error" data-restaurant-photo-error role="alert" class="mt-2 text-sm text-red-800" hidden></p>
-                <div class="preview-area">
-                    <img
-                        id="previewImage"
-                        src=""
-                        alt="選択した写真">
-                </div>
-
-                <div class="modal-buttons">
-                    <x-ui.button variant="secondary" onclick="reselectPhoto()">
-                        再選択
-                    </x-ui.button>
-
-                    <x-ui.button variant="primary" onclick="confirmPhoto()">
-                        登録
-                    </x-ui.button>
-                </div>
-
+        <x-ui.confirm-dialog id="photoModal" title="写真" heading-id="modalTitle" close-action="closePhotoDialog()">
+            <!-- 写真プレビュー -->
+            <p id="restaurant-photo-modal-status" data-restaurant-photo-status role="status" class="mt-2 text-sm text-stone-600" hidden></p>
+            <p id="restaurant-photo-modal-error" data-restaurant-photo-error role="alert" class="mt-2 text-sm text-red-800" hidden></p>
+            <div class="grid min-h-32 place-items-center rounded-md border border-stone-200 bg-stone-50 p-2 [&>img]:max-h-64 [&>img]:max-w-full [&>img]:object-contain">
+                <img
+                    id="previewImage"
+                    src=""
+                    alt="選択した写真">
             </div>
-        </div>
+
+            <div class="flex flex-wrap justify-end gap-2 border-t border-stone-200 pt-3">
+                <x-ui.button variant="secondary" onclick="reselectPhoto()">
+                    再選択
+                </x-ui.button>
+
+                <x-ui.button variant="primary" onclick="confirmPhoto()">
+                    登録
+                </x-ui.button>
+            </div>
+        </x-ui.confirm-dialog>
 
     </form>
     </x-ui.panel>
@@ -435,6 +229,11 @@
         <script src="{{ asset('js/image-compressor.js') }}"></script>
         <script src="{{ asset('js/restaurant-photo-input.js') }}"></script>
         <script>
+        document.getElementById('photoModal').addEventListener('cancel', (event) => {
+            event.preventDefault();
+            closePhotoDialog();
+        });
+
         const storeInput = document.getElementById('store_image');
         const foodInput = document.getElementById('food_images');
 
@@ -532,7 +331,7 @@
 
             previewImage.src = url;
 
-            document.getElementById('photoModal').hidden = false;
+            document.getElementById('photoModal').showModal();
         }
 
         // 写真を確定
@@ -626,16 +425,17 @@
         // ファイル名と削除ボタンを作成
         function createFileItem(fileName, removeFunction) {
             const item = document.createElement('div');
-            item.className = 'selected-file-row';
+            item.className = 'my-2 flex min-w-0 items-center gap-2';
 
             const name = document.createElement('input');
             name.type = 'text';
             name.value = fileName;
             name.readOnly = true;
+            name.className = 'min-h-11 min-w-0 flex-1 rounded-md border border-stone-300 bg-stone-50 px-3 text-sm';
 
             const remove = document.createElement('button');
             remove.type = 'button';
-            remove.className = 'remove-file';
+            remove.className = 'grid size-11 shrink-0 cursor-pointer place-items-center rounded-md border border-stone-300 bg-white font-semibold text-red-800 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800';
             remove.textContent = '×';
             remove.title = '写真を削除';
 
@@ -657,7 +457,7 @@
             photoSelectionSeq++;
             cancelRestaurantPhotoPreparation();
             showRestaurantPhotoError();
-            document.getElementById('photoModal').hidden = true;
+            document.getElementById('photoModal').close();
 
             clearPreviewUrls();
 
@@ -687,7 +487,8 @@
         // ジャンル一覧の開閉
         function toggleGenreList() {
             document.getElementById('genreList')
-                .classList.toggle('open');
+                .classList.toggle('hidden');
+            document.getElementById('genreList').classList.toggle('flex');
         }
 
         // ジャンルの選択・解除

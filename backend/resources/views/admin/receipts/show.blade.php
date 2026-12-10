@@ -85,19 +85,17 @@
             </div>
 
             @if ($canApprove)
-            <dialog id="approve-dialog" aria-labelledby="approve-dialog-title"
-                class="m-auto w-[calc(100%_-_2rem)] max-w-md space-y-4 rounded-md border border-stone-300 bg-white p-5 backdrop:bg-stone-900/40">
+            <x-ui.dialog id="approve-dialog" aria-labelledby="approve-dialog-title" width="max-w-md" class="space-y-4">
                 <p id="approve-dialog-title">この領収書を承認します。よろしいですか？</p>
                 <div class="flex flex-wrap justify-end gap-2">
                     <x-ui.button variant="secondary" data-receipt-close autofocus>キャンセル</x-ui.button>
                     <x-ui.button type="submit" form="approve-form">承認する</x-ui.button>
                 </div>
-            </dialog>
+            </x-ui.dialog>
 
             @endif
 
-            <dialog id="reject-dialog" aria-labelledby="reject-dialog-title"
-                class="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-md space-y-4 overflow-y-auto rounded-md border border-stone-300 bg-white p-5 backdrop:bg-stone-900/40">
+            <x-ui.dialog id="reject-dialog" aria-labelledby="reject-dialog-title" width="max-w-md" class="space-y-4">
                 <div class="flex items-center justify-between gap-3">
                     <p id="reject-dialog-title">この領収書を却下します。よろしいですか？</p>
                     <x-ui.button variant="secondary" data-receipt-close aria-label="却下確認を閉じる">×</x-ui.button>
@@ -107,7 +105,7 @@
                     <x-ui.button variant="secondary" data-receipt-close autofocus>キャンセル</x-ui.button>
                     <x-ui.button type="submit" form="reject-form" variant="danger">却下する</x-ui.button>
                 </div>
-            </dialog>
+            </x-ui.dialog>
 
         @endif
     </section>

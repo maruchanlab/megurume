@@ -57,7 +57,14 @@
             <p>店休日：{{ $restaurant->closed_days ?? '未設定' }}</p>
             <p>価格帯：{{ $price }}</p>
             <p class="wrap-anywhere">ジャンル：{{ $genres->implode('、') }}</p>
-            <p>健康ランチ手当対象：{{ $restaurant->is_healthy_lunch_eligible ? '有' : '無' }}</p>
+            <p class="flex flex-wrap items-center gap-2">
+                <span class="font-semibold text-stone-800">健康ランチ手当対象</span>
+                @if ($restaurant->is_healthy_lunch_eligible)
+                    <x-ui.healthy-lunch />
+                @else
+                    <span class="text-sm text-stone-600">対象外</span>
+                @endif
+            </p>
             <div class="flex flex-wrap items-center gap-2">
                 <span>評価：</span>
                 @if ($averageRating !== null)

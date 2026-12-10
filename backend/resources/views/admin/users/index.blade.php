@@ -23,11 +23,11 @@
 
             <label for="sort" class="grid gap-1.5 text-sm font-semibold text-stone-800">
                 並び替え
-                <select id="sort" name="sort" class="min-h-11 rounded-md border border-stone-400 bg-white px-3 font-normal">
+                <x-ui.select id="sort" name="sort">
                     @foreach ($sorts as $value => $label)
                         <option value="{{ $value }}" @selected(($filters['sort'] ?? 'kana_asc') === $value)>{{ $label }}</option>
                     @endforeach
-                </select>
+                </x-ui.select>
             </label>
 
             <label class="flex min-h-11 items-center gap-2 text-sm font-semibold">
@@ -45,57 +45,56 @@
     @else
         <p role="status" class="text-sm text-stone-600">{{ $users->total() }}件</p>
 
-        <div class="overflow-x-auto rounded-md border border-stone-300 bg-white">
-            <table class="w-full text-left text-sm">
-                <thead class="border-b border-stone-300 bg-stone-100">
-                    <tr>
-                        <th scope="col" class="px-4 py-3">氏名</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">社員ID</th>
-                        <th scope="col" class="px-4 py-3">操作</th>
+        <x-ui.table>
+            <thead class="border-b border-stone-300 bg-stone-100 max-sm:sr-only">
+                <tr>
+                    <th scope="col" class="px-4 py-3">氏名</th>
+                    <th scope="col" class="whitespace-nowrap px-4 py-3">社員ID</th>
+                    <th scope="col" class="px-4 py-3">操作</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-stone-200">
+                @foreach ($users as $user)
+                    <tr class="max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-start">
+                        {{-- 氏名・社員ID --}}
+                        <td class="px-4 py-2 wrap-anywhere max-sm:pt-3 max-sm:font-semibold">
+                            {{ $user->full_name }}
+                            @if ($user->trashed())
+                                <span class="ml-2 rounded bg-stone-100 px-2 py-1 text-xs text-stone-700">削除済み</span>
+                            @endif
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-2 max-sm:pt-3 max-sm:text-stone-600">
+                            <span class="sm:hidden">社員ID </span>{{ $user->employee_id }}
+                        </td>
+
+                        <td class="px-4 py-2 max-sm:col-span-2 max-sm:pb-3">
+                            <div class="flex flex-wrap gap-2">
+                                {{-- 参照 --}}
+                                <x-ui.button variant="secondary" :href="route('admin.users.show', $user)" class="whitespace-nowrap"
+                                    aria-haspopup="dialog" data-open-detail>参照</x-ui.button>
+
+                                @unless ($user->trashed())
+                                <x-ui.button variant="secondary" class="whitespace-nowrap" aria-haspopup="dialog"
+                                    data-confirm="user-delete" :data-action="route('admin.users.destroy', $user)"
+                                    :data-name="$user->full_name">削除</x-ui.button>
+                                <x-ui.button variant="secondary" class="whitespace-nowrap" aria-haspopup="dialog"
+                                    data-confirm="user-password-reset" :data-action="route('admin.users.password-reset.store', $user)"
+                                    :data-name="$user->full_name">パスワードリセット</x-ui.button>
+                                @endunless
+                            </div>
+                        </td>
                     </tr>
-                </thead>
-                <tbody class="divide-y divide-stone-200">
-                    @foreach ($users as $user)
-                        <tr>
-                            {{-- 氏名・社員ID --}}
-                            <td class="px-4 py-2">
-                                {{ $user->full_name }}
-                                @if ($user->trashed())
-                                    <span class="ml-2 rounded bg-stone-100 px-2 py-1 text-xs text-stone-700">削除済み</span>
-                                @endif
-                            </td>
-                            <td class="whitespace-nowrap px-4 py-2">{{ $user->employee_id }}</td>
-
-                            <td class="px-4 py-2">
-                                <div class="flex flex-wrap gap-2">
-                                    {{-- 参照 --}}
-                                    <x-ui.button variant="secondary" :href="route('admin.users.show', $user)" class="whitespace-nowrap"
-                                        aria-haspopup="dialog" data-open-detail>参照</x-ui.button>
-
-                                    @unless ($user->trashed())
-                                    <x-ui.button variant="secondary" class="whitespace-nowrap" aria-haspopup="dialog"
-                                        data-confirm="user-delete" :data-action="route('admin.users.destroy', $user)"
-                                        :data-name="$user->full_name">削除</x-ui.button>
-                                    <x-ui.button variant="secondary" class="whitespace-nowrap" aria-haspopup="dialog"
-                                        data-confirm="user-password-reset" :data-action="route('admin.users.password-reset.store', $user)"
-                                        :data-name="$user->full_name">パスワードリセット</x-ui.button>
-                                    @endunless
-                                </div>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
+                @endforeach
+            </tbody>
+        </x-ui.table>
 
         {{-- ページネーション（1ページ10件） --}}
         {{ $users->links('partials.pagination') }}
     @endif
 
     {{-- ユーザー登録ポップアップ（入力エラーで戻ったときは開いた状態にする） --}}
-    <dialog id="user-create" aria-labelledby="user-create-title"
-        @if ($errors->getBag('createUser')->any()) data-reopen @endif
-        class="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-xl overflow-y-auto rounded-md border border-stone-300 bg-white p-5 text-stone-900 backdrop:bg-stone-900/40 sm:p-6">
+    <x-ui.dialog id="user-create" aria-labelledby="user-create-title"
+        :data-reopen="($errors->getBag('createUser')->any()) ? '' : null" width="max-w-xl">
         <div class="mb-5 flex items-center justify-between gap-4">
             <h2 id="user-create-title" class="text-xl font-semibold">ユーザー登録</h2>
             <form method="dialog">
@@ -123,7 +122,7 @@
                 <x-ui.button type="submit" class="w-full sm:w-auto">登録</x-ui.button>
             </div>
         </form>
-    </dialog>
+    </x-ui.dialog>
 
     @include('admin.users.confirm-dialogs')
     <x-ui.detail-dialog title="ユーザー参照" />

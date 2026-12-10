@@ -1,6 +1,5 @@
-<dialog id="review-delete-modal-{{ $deleteReview->id }}"
-    aria-labelledby="review-delete-title-{{ $deleteReview->id }}"
-    class="m-auto w-[90%] max-w-md rounded-md border border-stone-300 bg-white p-6 backdrop:bg-stone-900/40">
+<x-ui.dialog :id="'review-delete-modal-'.$deleteReview->id"
+    :aria-labelledby="'review-delete-title-'.$deleteReview->id" width="max-w-md">
 
     <div class="flex items-center justify-between mb-5">
 
@@ -47,7 +46,7 @@
 
     </form>
 
-</dialog>
+</x-ui.dialog>
 
 @once
     @push('scripts')

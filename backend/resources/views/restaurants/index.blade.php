@@ -37,45 +37,41 @@
                     <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <label for="restaurant-genre" class="grid gap-1.5 text-sm font-semibold">
                             ジャンル
-                            <select id="restaurant-genre" name="genre"
-                                class="min-h-11 rounded-md border border-stone-400 bg-white px-3 font-normal">
+                            <x-ui.select id="restaurant-genre" name="genre">
                                 <option value="">指定なし</option>
                                 @foreach ($genres as $genre)
                                     <option value="{{ $genre->id }}" @selected((int) old('genre', $filters['genre'] ?? 0) === $genre->id)>{{ $genre->name }}</option>
                                 @endforeach
-                            </select>
+                            </x-ui.select>
                         </label>
                         @foreach (['price_from' => '下限', 'price_to' => '上限'] as $field => $label)
                             <label for="{{ $field }}" class="grid gap-1.5 text-sm font-semibold">
                                 価格帯（{{ $label }}）
-                                <select id="{{ $field }}" name="{{ $field }}"
-                                    class="min-h-11 rounded-md border border-stone-400 bg-white px-3 font-normal">
+                                <x-ui.select id="{{ $field }}" name="{{ $field }}">
                                     <option value="">指定なし</option>
                                     @foreach ($priceOptions as $price)
                                         <option value="{{ $price }}" @selected((int) old($field, $filters[$field] ?? 0) === $price)>{{ number_format($price) }}円</option>
                                     @endforeach
-                                </select>
+                                </x-ui.select>
                             </label>
                         @endforeach
                         <label for="restaurant-sort" class="grid gap-1.5 text-sm font-semibold">
                             並び替え
-                            <select id="restaurant-sort" name="sort"
-                                class="min-h-11 rounded-md border border-stone-400 bg-white px-3 font-normal">
+                            <x-ui.select id="restaurant-sort" name="sort">
                                 @foreach ($sorts as $value => $label)
                                     <option value="{{ $value }}" @selected(old('sort', $filters['sort'] ?? 'newest') === $value)>{{ $label }}</option>
                                 @endforeach
-                            </select>
+                            </x-ui.select>
                         </label>
                     </div>
                     <div class="mt-3 flex flex-wrap items-end gap-x-6 gap-y-2 text-sm">
                         <label for="healthy-lunch" class="grid gap-1.5 font-semibold">
                             健康ランチ手当
-                            <select id="healthy-lunch" name="healthy_lunch"
-                                class="min-h-11 rounded-md border border-stone-400 bg-white px-3 font-normal">
+                            <x-ui.select id="healthy-lunch" name="healthy_lunch">
                                 @foreach (['' => 'すべて', '1' => '対象', '0' => '対象外'] as $value => $label)
                                     <option value="{{ $value }}" @selected((string) old('healthy_lunch', $filters['healthy_lunch'] ?? '') === (string) $value)>{{ $label }}</option>
                                 @endforeach
-                            </select>
+                            </x-ui.select>
                         </label>
                         @if ($isEmployee)
                             <label class="flex min-h-9 items-center gap-2">
