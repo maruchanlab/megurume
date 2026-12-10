@@ -44,7 +44,9 @@ Docker Desktopを起動しておきます。
 
 ## 普段の作業
 
-- 画面は`backend/resources/views`のBladeを編集します。
+- 画面は`backend/resources/views`のBladeを編集します。Dev Container起動時にTailwind CSSをビルドします。
+- 起動中にTailwindのクラスやCSSを変更したら、Dev Container内で `cd /workspace/backend && npm run build` を実行して画面を再読み込みします。
+- Dev Containerの外で実行する場合は、Node.js 22を用意し、`backend` で `npm ci` と `npm run build` を実行します。配信環境には生成された `backend/public/build` を含めます。
 - アプリのコードは`backend`フォルダーにあります。
 - DBデータはDockerボリュームに保存され、通常の停止では消えません。
 - GitHub Desktopで変更を確認し、Commit、Pushします。

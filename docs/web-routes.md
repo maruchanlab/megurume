@@ -68,5 +68,5 @@
 ## 共通ヘッダーの接続
 
 - 社員は `profile.show` と `receipts.index`、管理者は `admin.users.index` と `admin.receipts.index` を使います。未登録のルートはヘッダーで準備中として表示されます。
-- 各画面は `<x-layouts.app title="画面名">…</x-layouts.app>` で共通レイアウトを使えます。開発環境ではレイアウトが Tailwind Play CDN を読み込みます。
+- 各画面は `<x-layouts.app title="画面名">…</x-layouts.app>` で共通レイアウトを使えます。共通レイアウトがViteでビルドしたTailwind CSSを読み込みます。
 - 画面遷移と保存処理の権限はルート・コントローラ側で確認します。ルートを追加したら `php artisan route:list --except-vendor` で名前とメソッドを確認できます。
