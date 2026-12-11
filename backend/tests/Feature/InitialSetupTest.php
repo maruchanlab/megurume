@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Rules\NewPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -72,6 +73,23 @@ class InitialSetupTest extends TestCase
             ->assertSessionHasInput('username', 'sataro')
             ->assertSessionMissing('_old_input.password')
             ->assertSessionMissing('_old_input.password_confirmation');
+
+        $this->assertFalse($user->fresh()->is_initial_setup_completed);
+        $this->assertSame($originalPassword, $user->fresh()->password);
+    }
+
+    public function test_initial_setup_rejects_a_weak_password_even_if_confirmation_matches(): void
+    {
+        $user = User::factory()->create(['is_initial_setup_completed' => false]);
+        $originalPassword = $user->password;
+
+        $this->actingAs($user)->put(route('initial-setup.update'), [
+            'full_name_kana' => 'ヤマダタロウ',
+            'phone_number' => '090-0000-0000',
+            'username' => 'sample-user',
+            'password' => '1234',
+            'password_confirmation' => '1234',
+        ])->assertSessionHasErrors(['password' => NewPassword::GUIDANCE]);
 
         $this->assertFalse($user->fresh()->is_initial_setup_completed);
         $this->assertSame($originalPassword, $user->fresh()->password);

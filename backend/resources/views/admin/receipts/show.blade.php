@@ -24,7 +24,7 @@
                 <dd>{{ $receipt->receipt_date->format('Y/m/d') }}</dd>
                 <dt>提出日</dt>
                 <dd>{{ $receipt->submitted_at->timezone('Asia/Tokyo')->format('Y/m/d') }}</dd>
-                <dt>支払日</dt>
+                <dt>手当支給日</dt>
                 <dd>{{ $receipt->paid_on?->format('Y/m/d') ?? '未払い' }}</dd>
                 <dt>承認状態</dt>
                 <dd>
@@ -50,7 +50,7 @@
                 <form method="POST" action="{{ route('admin.receipts.payment', $receipt) }}" class="flex flex-wrap items-end gap-3">
                     @csrf
                     @method('PATCH')
-                    <x-ui.input label="支払日" type="date" id="paid_on" name="paid_on"
+                    <x-ui.input label="手当支給日" type="date" id="paid_on" name="paid_on"
                         :value="old('paid_on', $receipt->paid_on?->toDateString())" :error="$errors->first('paid_on')" required />
                     <x-ui.button type="submit">支払日を保存</x-ui.button>
                 </form>
@@ -86,7 +86,11 @@
 
             @if ($canApprove)
             <x-ui.dialog id="approve-dialog" aria-labelledby="approve-dialog-title" width="max-w-md" class="space-y-4">
-                <p id="approve-dialog-title">この領収書を承認します。よろしいですか？</p>
+                <div class="flex items-start justify-between gap-3">
+                    <p id="approve-dialog-title">この領収書を承認します。よろしいですか？</p>
+                    <x-ui.button variant="secondary" data-receipt-close class="size-11 shrink-0 px-0"
+                        aria-label="承認確認を閉じる">×</x-ui.button>
+                </div>
                 <div class="flex flex-wrap justify-end gap-2">
                     <x-ui.button variant="secondary" data-receipt-close autofocus>キャンセル</x-ui.button>
                     <x-ui.button type="submit" form="approve-form">承認する</x-ui.button>

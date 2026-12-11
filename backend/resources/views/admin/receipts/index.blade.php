@@ -13,9 +13,9 @@
 
     <x-ui.panel>
         <form method="GET" action="{{ route('admin.receipts.index') }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
-            <x-ui.input label="支払日（開始）" type="date" id="date_from" name="date_from"
+            <x-ui.input label="利用日（開始）" type="date" id="date_from" name="date_from"
                 :value="$filters['date_from'] ?? ''" />
-            <x-ui.input label="支払日（終了）" type="date" id="date_to" name="date_to"
+            <x-ui.input label="利用日（終了）" type="date" id="date_to" name="date_to"
                 :value="$filters['date_to'] ?? ''" />
 
             <label for="status" class="grid gap-1.5 text-sm font-semibold text-stone-800">
@@ -35,14 +35,13 @@
     @if ($receipts->isEmpty())
         <x-ui.panel>該当する領収書はありません。</x-ui.panel>
     @else
-        <x-ui.table min-width="min-w-[46rem]" label="社員から提出された領収書">
+        <x-ui.table min-width="min-w-[40rem]" label="社員から提出された領収書">
             <thead class="border-b border-stone-300 bg-stone-100">
                 <tr>
                     <th scope="col" class="px-4 py-3">提出者</th>
                     <th scope="col" class="whitespace-nowrap px-4 py-3">店舗名</th>
                     <th scope="col" class="whitespace-nowrap px-4 py-3">金額</th>
-                    <th scope="col" class="whitespace-nowrap px-4 py-3">提出日</th>
-                    <th scope="col" class="whitespace-nowrap px-4 py-3">支払日</th>
+                    <th scope="col" class="whitespace-nowrap px-4 py-3">利用日</th>
                     <th scope="col" class="whitespace-nowrap px-4 py-3">承認状態</th>
                     <th scope="col" class="px-4 py-3">操作</th>
                 </tr>
@@ -54,8 +53,7 @@
                         <td class="px-4 py-2">{{ $receipt->user->full_name }}</td>
                         <td class="px-4 py-2">{{ $receipt->restaurant->name }}</td>
                         <td class="whitespace-nowrap px-4 py-2">{{ number_format($receipt->amount) }}円</td>
-                        <td class="whitespace-nowrap px-4 py-2">{{ $receipt->submitted_at->timezone('Asia/Tokyo')->format('Y/m/d') }}</td>
-                        <td class="whitespace-nowrap px-4 py-2">{{ $receipt->paid_on?->format('Y/m/d') ?? '未払い' }}</td>
+                        <td class="whitespace-nowrap px-4 py-2">{{ $receipt->receipt_date->format('Y/m/d') }}</td>
                         <td class="whitespace-nowrap px-4 py-2">
                             <x-ui.receipt-status :status="$receipt->status" />
                         </td>

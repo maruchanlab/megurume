@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Rules\NewPassword;
 use App\Services\PasswordResetService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Events\MessageSending;
@@ -50,6 +51,13 @@ class PasswordResetTest extends TestCase
         $this->assertSame(5, $employee->fresh()->failed_login_attempts);
 
         $data = ['token' => $token, 'password' => 'New-password-1!', 'password_confirmation' => 'New-password-1!'];
+        foreach (['1234' => NewPassword::GUIDANCE, str_repeat('a', 71).'1!' => 'パスワードは72バイト以内で入力してください。'] as $password => $message) {
+            $this->post(route('password.update'), array_replace($data, [
+                'password' => (string) $password,
+                'password_confirmation' => (string) $password,
+            ]))->assertSessionHasErrors(['password' => $message]);
+            $this->assertTrue(Hash::check('old-password', $employee->fresh()->password));
+        }
         $this->post(route('password.update'), $data)->assertRedirect(route('login'));
         $this->get(route('login'))->assertSee('パスワードを再設定しました。');
         $this->assertTrue(Hash::check('New-password-1!', $employee->fresh()->password));

@@ -45,6 +45,33 @@ class RestaurantRegistrationTest extends TestCase
         $this->assertDatabaseCount('restaurants', 0);
     }
 
+    public function test_registration_form_has_a_separate_confirmation_dialog(): void
+    {
+        $employee = User::factory()->create(['is_initial_setup_completed' => true]);
+
+        $this->actingAs($employee)->get(route('restaurants.create'))->assertOk()
+            ->assertSee('id="create-confirmation"', false)->assertSee('id="confirm-create"', false)
+            ->assertSee('この店舗情報を登録します。よろしいですか？');
+        $this->assertDatabaseCount('restaurants', 0);
+    }
+
+    public function test_employee_cannot_change_healthy_lunch_eligibility_with_a_direct_update(): void
+    {
+        $employee = User::factory()->create(['is_initial_setup_completed' => true]);
+        foreach ([false, true] as $eligible) {
+            $restaurant = Restaurant::factory()->create([
+                'created_by' => $employee->id,
+                'is_healthy_lunch_eligible' => $eligible,
+            ]);
+
+            $this->actingAs($employee)->put(route('restaurants.update', $restaurant), $this->restaurantInput() + [
+                'is_healthy_lunch_eligible' => (int) ! $eligible,
+            ])->assertSessionHasNoErrors();
+
+            $this->assertSame($eligible, $restaurant->fresh()->is_healthy_lunch_eligible);
+        }
+    }
+
     public function test_failed_registration_removes_only_the_photos_saved_for_that_request(): void
     {
         $employee = User::factory()->create(['is_initial_setup_completed' => true]);

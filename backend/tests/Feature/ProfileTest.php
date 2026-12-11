@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Restaurant;
 use App\Models\Review;
 use App\Models\User;
+use App\Rules\NewPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
@@ -102,6 +103,13 @@ class ProfileTest extends TestCase
         $data['current_password'] = 'old-password';
         $this->patch(route('profile.update'), array_replace($data, ['password_confirmation' => 'different']))
             ->assertSessionHasErrors('password', null, 'profile');
+        foreach (['1234' => NewPassword::GUIDANCE, str_repeat('a', 71).'1!' => 'パスワードは72バイト以内で入力してください。'] as $password => $message) {
+            $this->patch(route('profile.update'), array_replace($data, [
+                'password' => (string) $password,
+                'password_confirmation' => (string) $password,
+            ]))->assertSessionHasErrors(['password' => $message], null, 'profile');
+            $this->assertTrue(Hash::check('old-password', $employee->fresh()->password));
+        }
         $this->patch(route('profile.update'), $data)->assertRedirect(route('profile.show'));
         $this->assertTrue(Hash::check('New-password-1!', $employee->fresh()->password));
         $this->assertSame('更新後の氏名', $employee->fresh()->full_name);

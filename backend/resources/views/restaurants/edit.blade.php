@@ -753,7 +753,7 @@
                     document.getElementById('closed_days').value;
 
                 if (oldValue) {
-                    selectedClosedDays = oldValue.split('、');
+                    selectedClosedDays = oldValue.split('、').map(day => day.replace(/曜日$/, ''));
                 }
 
                 document.querySelectorAll(
@@ -846,6 +846,7 @@
             });
 
             initializeClosedDays();
+            updateClosedDays();
             initializeGenres();
         </script>
     @endpush

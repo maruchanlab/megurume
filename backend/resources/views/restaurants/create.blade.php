@@ -65,7 +65,7 @@
                     class="min-h-11 w-full min-w-0 rounded-md border border-stone-400 bg-white px-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-amber-800"
                     name="price_min"
                     value="{{ old('price_min') }}"
-                    min="0">
+                    min="0" max="4294967295">
 
                 <span>～</span>
 
@@ -77,7 +77,7 @@
                     class="min-h-11 w-full min-w-0 rounded-md border border-stone-400 bg-white px-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-amber-800"
                     name="price_max"
                     value="{{ old('price_max') }}"
-                    min="0">
+                    min="0" max="4294967295">
             </div>
 
             @error('price_min')
@@ -97,7 +97,7 @@
 
             <!-- ジャンル選択ボタン -->
             <div>
-                <x-ui.button variant="secondary" onclick="toggleGenreList()">ジャンルを選択</x-ui.button>
+                <x-ui.button id="open-genre-list" variant="secondary" onclick="toggleGenreList()">ジャンルを選択</x-ui.button>
             </div>
             <!-- ジャンル一覧 -->
             <div id="genreList" class="hidden flex-wrap gap-2 rounded-md border border-stone-200 bg-stone-50 p-3">
@@ -196,8 +196,19 @@
         <!-- 登録・キャンセルボタン -->
         <div class="flex flex-wrap justify-between gap-3 border-t border-stone-200 pt-4 sm:col-span-2">
             <x-ui.button variant="secondary" :href="route('home')">キャンセル</x-ui.button>
-            <x-ui.button type="submit">登録</x-ui.button>
+            <x-ui.button id="open-create-confirmation" type="submit" aria-haspopup="dialog">登録</x-ui.button>
         </div>
+
+        <x-ui.confirm-dialog id="create-confirmation" title="店舗情報の登録" heading-id="create-confirmation-title"
+            close-action="document.getElementById('create-confirmation').close()">
+            <p>この店舗情報を登録します。よろしいですか？</p>
+            <div class="flex flex-wrap justify-end gap-2 border-t border-stone-200 pt-3">
+                <x-ui.button variant="secondary" onclick="document.getElementById('create-confirmation').close()" autofocus>
+                    キャンセル
+                </x-ui.button>
+                <x-ui.button id="confirm-create" type="submit">登録する</x-ui.button>
+            </div>
+        </x-ui.confirm-dialog>
 
         <!-- 写真確認ポップアップ -->
         <x-ui.confirm-dialog id="photoModal" title="写真" heading-id="modalTitle" close-action="closePhotoDialog()">
@@ -551,14 +562,44 @@
             updateSelectedGenres();
         }
 
-        // ジャンル未選択での送信を防ぐ
-        document.getElementById('createForm').addEventListener('submit', function(event) {
-            if (selectedGenreIds.length === 0) {
+        const createForm = document.getElementById('createForm');
+        const createConfirmation = document.getElementById('create-confirmation');
+        const confirmCreate = document.getElementById('confirm-create');
+
+        createForm.addEventListener('submit', (event) => {
+            // 空白のみの必須欄は、サーバー側と同様に未入力として扱う。
+            for (const id of ['name', 'address']) {
+                const field = document.getElementById(id);
+                if (field.value.trim() === '') {
+                    event.preventDefault();
+                    createConfirmation.close();
+                    field.setCustomValidity('空白以外の文字を入力してください。');
+                    field.reportValidity();
+                    return;
+                }
+            }
+
+            if (selectedGenreIds.length === 0 || selectedGenreIds.length > 5) {
                 event.preventDefault();
                 document.getElementById('genreError').textContent =
-                    'ジャンルを1つ以上選択してください。';
+                    'ジャンルを1〜5件選択してください。';
+                document.getElementById('open-genre-list').focus();
+                return;
             }
+
+            if (event.submitter === confirmCreate && createConfirmation.open) {
+                confirmCreate.disabled = true;
+                return;
+            }
+
+            event.preventDefault();
+            createConfirmation.showModal();
         });
+
+        for (const id of ['name', 'address']) {
+            const field = document.getElementById(id);
+            field.addEventListener('input', () => field.setCustomValidity(''));
+        }
 
         // 選択中の店休日
         let selectedClosedDays = [];
@@ -609,16 +650,14 @@
         const priceMin = document.getElementById('price_min');
         const priceMax = document.getElementById('price_max');
 
-        // 下限の入力に合わせて上限の最小値を変更
-        priceMin.addEventListener('input', function() {
-            priceMax.min = priceMin.value || 0;
-        });
+        function updatePriceBounds() {
+            priceMax.min = priceMin.value || '0';
+            priceMin.max = priceMax.value || '4294967295';
+        }
 
-        // 上限の入力に合わせて下限の最大値を変更
-        priceMax.addEventListener('input', function() {
-            priceMin.max = priceMax.value || '';
-        });
-
+        priceMin.addEventListener('input', updatePriceBounds);
+        priceMax.addEventListener('input', updatePriceBounds);
+        updatePriceBounds();
         initializeClosedDays();
         initializeGenres();
         </script>

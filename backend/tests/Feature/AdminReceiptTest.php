@@ -49,40 +49,51 @@ class AdminReceiptTest extends TestCase
         $this->assertSame(Receipt::STATUS_PENDING, $receipt->fresh()->status);
     }
 
-    public function test_index_lists_newest_payment_date_first_with_ten_per_page(): void
+    public function test_index_sorts_by_use_date_then_submission_time_with_ten_per_page(): void
     {
+        $ids = [];
         foreach (range(1, 12) as $day) {
-            Receipt::factory()->approved()->create(['paid_on' => sprintf('2026-11-%02d', $day)]);
+            $ids[] = Receipt::factory()->create([
+                'receipt_date' => sprintf('2026-11-%02d', $day),
+                'submitted_at' => sprintf('2026-12-%02d 09:00:00', 13 - $day),
+            ])->id;
         }
+        $sameDay = Receipt::factory()->create([
+            'receipt_date' => '2026-11-12',
+            'submitted_at' => '2026-12-01 09:01:00',
+        ]);
 
-        $response = $this->actingAs($this->admin())->get(route('admin.receipts.index'));
-
-        $response->assertOk()->assertSeeInOrder(['2026/11/12', '2026/11/11', '2026/11/03']);
-        $response->assertDontSee('2026/11/02');
-        $this->actingAs($this->admin())->get(route('admin.receipts.index', ['page' => 2]))
-            ->assertSee('2026/11/02')->assertSee('2026/11/01');
+        $this->actingAs($this->admin())->get(route('admin.receipts.index'))
+            ->assertOk()->assertSee('利用日')
+            ->assertSeeInOrder(['2026/11/12', '2026/11/11', '2026/11/04'])
+            ->assertViewHas('receipts', fn ($page) => $page->pluck('id')->all() === [$sameDay->id, ...array_reverse(array_slice($ids, 3))]);
+        $this->get(route('admin.receipts.index', ['page' => 2]))
+            ->assertOk()->assertViewHas('receipts', fn ($page) => $page->pluck('id')->all() === array_reverse(array_slice($ids, 0, 3)));
     }
 
-    public function test_index_filters_by_date_range_and_status_and_keeps_filters_in_page_links(): void
+    public function test_index_includes_both_use_date_boundaries_and_filters_pending_receipts(): void
     {
-        $unpaid = Receipt::factory()->create(['receipt_date' => '2026-11-10']);
-        $rejected = Receipt::factory()->rejected()->create(['receipt_date' => '2026-11-01', 'paid_on' => '2026-11-10']);
-        $paid = Receipt::factory()->approved()->create(['receipt_date' => '2026-11-10', 'paid_on' => '2026-11-20']);
+        $ids = [];
+        foreach (range(1, 4) as $day) {
+            $ids[] = Receipt::factory()->create(['receipt_date' => sprintf('2026-12-%02d', $day)])->id;
+        }
+        Receipt::factory()->approved()->create(['receipt_date' => '2026-12-02', 'paid_on' => '2026-12-03']);
 
-        $admin = $this->admin();
+        $this->actingAs($this->admin())->get(route('admin.receipts.index', [
+            'date_from' => '2026-12-02',
+            'date_to' => '2026-12-03',
+            'status' => Receipt::STATUS_PENDING,
+        ]))->assertOk()->assertSeeInOrder(['2026/12/03', '2026/12/02'])
+            ->assertViewHas('receipts', fn ($page) => $page->pluck('id')->all() === [$ids[2], $ids[1]]);
+    }
 
-        $this->actingAs($admin)->get(route('admin.receipts.index', ['date_from' => '2026-11-10', 'date_to' => '2026-11-10']))
-            ->assertOk()->assertSee('2026/11/10')
-            ->assertSee(route('admin.receipts.show', $rejected), false)
-            ->assertDontSee(route('admin.receipts.show', $unpaid), false)
-            ->assertDontSee(route('admin.receipts.show', $paid), false);
+    public function test_pending_receipt_has_a_close_button_in_the_approval_dialog(): void
+    {
+        $receipt = Receipt::factory()->create();
 
-        // 片方だけでも絞り込める
-        $this->actingAs($admin)->get(route('admin.receipts.index', ['date_from' => '2026-11-15']))
-            ->assertOk()->assertSee('2026/11/20')->assertDontSee('2026/11/10');
-
-        $this->actingAs($admin)->get(route('admin.receipts.index', ['status' => Receipt::STATUS_APPROVED]))
-            ->assertOk()->assertSee('2026/11/20')->assertDontSee('2026/11/10')->assertDontSee('2026/11/01');
+        $this->actingAs($this->admin())->get(route('admin.receipts.show', $receipt))
+            ->assertOk()->assertSee('aria-label="承認確認を閉じる"', false);
+        $this->assertSame(Receipt::STATUS_PENDING, $receipt->fresh()->status);
     }
 
     public function test_admin_records_an_actual_payment_date_for_an_approved_receipt(): void
@@ -97,7 +108,7 @@ class AdminReceiptTest extends TestCase
 
         $this->patch(route('admin.receipts.payment', $approved), $payment)
             ->assertRedirect(route('admin.receipts.show', $approved))
-            ->assertSessionHas('status', '支払日を保存しました。');
+            ->assertSessionHas('status', '手当支給日を保存しました。');
 
         $this->patch(route('admin.receipts.payment', $pending), $payment)->assertSessionHas('error');
         $this->assertSame('2026-11-18', $approved->fresh()->paid_on->toDateString());
