@@ -5,6 +5,10 @@
         <x-ui.button id="open-user-create" aria-haspopup="dialog">＋ユーザー登録</x-ui.button>
     </x-slot:actions>
 
+    @if (\App\Services\MailPreview::enabled())
+        <x-ui.alert>メールのデモモードが有効です。登録・再設定のメールは画面に表示します。</x-ui.alert>
+    @endif
+
     @if (session('status'))
         <x-ui.alert tone="success">{{ session('status') }}</x-ui.alert>
     @endif
@@ -116,7 +120,11 @@
                 autocomplete="off" required :value="old('email')"
                 :error="$errors->getBag('createUser')->first('email')" />
 
-            <p class="text-sm text-stone-600">登録すると、初期パスワードを入力したメールアドレスへ送信します。</p>
+            <p class="text-sm text-stone-600">登録すると、@if (\App\Services\MailPreview::enabled())
+                    初期パスワードを含むメールの内容を、登録後にこの画面で確認できます。
+                @else
+                    初期パスワードを入力したメールアドレスへ送信します。
+                @endif</p>
 
             <div class="flex justify-end border-t border-stone-200 pt-4">
                 <x-ui.button type="submit" class="w-full sm:w-auto">登録</x-ui.button>

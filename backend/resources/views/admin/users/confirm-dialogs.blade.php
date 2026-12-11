@@ -38,7 +38,13 @@
 
     {{-- パスワードリセット案内 --}}
     <div class="space-y-2 text-sm leading-relaxed">
-        <p class="text-base"><span data-confirm-name class="font-semibold"></span>さんのメールアドレスへ、パスワード再設定用のメールを送信します。</p>
+        <p class="text-base"><span data-confirm-name class="font-semibold"></span>さんの
+            @if (\App\Services\MailPreview::enabled())
+                パスワード再設定メールとリンクを画面に表示します。
+            @else
+                メールアドレスへ、パスワード再設定用のメールを送信します。
+            @endif
+        </p>
         <p class="text-stone-600">本人がメールのリンクから新しいパスワードを設定します。リンクは一度だけ使えます。再発行すると以前のリンクは無効になります。</p>
     </div>
 

@@ -8,11 +8,13 @@ use App\Http\Requests\AdminStoreUserRequest;
 use App\Http\Requests\AdminUpdateUserRequest;
 use App\Http\Requests\AdminUserIndexRequest;
 use App\Models\User;
+use App\Services\MailPreview;
 use App\Services\UserRegistrationService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
@@ -61,10 +63,12 @@ class UserController extends Controller
     /**
      * ユーザーを登録し、初期パスワードをメールで送る。
      */
-    public function store(AdminStoreUserRequest $request, UserRegistrationService $registration): RedirectResponse
+    public function store(AdminStoreUserRequest $request, UserRegistrationService $registration): RedirectResponse|Response
     {
+        $preview = MailPreview::forLocalDemo();
+
         try {
-            $registration->register($request->validated());
+            $registration->register($request->validated(), $preview);
         } catch (UniqueConstraintViolationException) {
             // 入力チェックの後に、同じ社員ID・メールアドレスが別の操作で登録された場合
             throw ValidationException::withMessages([
@@ -79,6 +83,10 @@ class UserController extends Controller
                 ->withErrors([
                     'email' => '初期パスワードのメールを送信できなかったため、登録していません。メール設定を確認してください。',
                 ], 'createUser');
+        }
+
+        if ($preview !== null) {
+            return $preview->response();
         }
 
         return redirect()->route('admin.users.index')

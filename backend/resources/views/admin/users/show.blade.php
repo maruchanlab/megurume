@@ -21,6 +21,10 @@
             <x-ui.alert>削除済みのユーザーです。</x-ui.alert>
         @endif
 
+        @if (\App\Services\MailPreview::enabled())
+            <x-ui.alert>メールのデモモードが有効です。登録・再設定のメールは画面に表示します。</x-ui.alert>
+        @endif
+
         @if (session('status'))
             <x-ui.alert tone="success">{{ session('status') }}</x-ui.alert>
         @endif

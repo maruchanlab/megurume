@@ -6,6 +6,7 @@ use Illuminate\Mail\Message;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\HtmlString;
 use RuntimeException;
+use SensitiveParameter;
 
 class MailSender
 {
@@ -14,8 +15,14 @@ class MailSender
         $this->deliver($to, $subject, ['raw' => $body]);
     }
 
-    public function sendHtml(string $to, string $subject, string $body): void
+    public function sendHtml(string $to, string $subject, #[SensitiveParameter] string $body, ?MailPreview $preview = null): void
     {
+        if ($preview !== null) {
+            $preview->capture($to, $subject, $body);
+
+            return;
+        }
+
         $this->deliver($to, $subject, ['html' => new HtmlString($body)]);
     }
 
@@ -23,19 +30,28 @@ class MailSender
         string $to,
         string $subject,
         string $body,
-        ?string $actionUrl = null,
+        #[SensitiveParameter] ?string $actionUrl = null,
         string $view = 'emails.branded',
+        ?MailPreview $preview = null,
     ): void {
         $logoUrl = trim((string) config('mail.brand_logo_url'));
         if (! filter_var($logoUrl, FILTER_VALIDATE_URL) || parse_url($logoUrl, PHP_URL_SCHEME) !== 'https') {
             $logoUrl = null;
         }
 
+        $data = ['subject' => $subject, 'body' => $body, 'logoUrl' => $logoUrl, 'actionUrl' => $actionUrl];
+
+        if ($preview !== null) {
+            $preview->capture($to, $subject, view($view, $data)->render(), $actionUrl);
+
+            return;
+        }
+
         $this->deliver(
             $to,
             $subject,
             ['html' => $view, 'raw' => $actionUrl === null ? $body : $body."\n\n".$actionUrl],
-            ['subject' => $subject, 'body' => $body, 'logoUrl' => $logoUrl, 'actionUrl' => $actionUrl],
+            $data,
         );
     }
 

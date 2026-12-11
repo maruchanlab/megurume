@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\MailPreview;
 use App\Services\PasswordResetService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Password;
 use Throwable;
 
@@ -14,14 +16,16 @@ use Throwable;
  */
 class UserPasswordResetController extends Controller
 {
-    public function store(User $user, PasswordResetService $passwordReset): RedirectResponse
+    public function store(User $user, PasswordResetService $passwordReset): RedirectResponse|Response
     {
         // 一覧・参照と同じく、社員だけを対象にする
         abort_unless($user->role === 'employee', 404);
 
+        $preview = MailPreview::forLocalDemo();
+
         try {
             // PasswordResetServiceは、送信の前後でDBトランザクションを分けているため、ここでは囲まない
-            $status = $passwordReset->sendLink($user);
+            $status = $passwordReset->sendLink($user, $preview);
         } catch (Throwable $exception) {
             // 原因はログで確認できるようにし、画面には送れなかったことだけを伝える
             report($exception);
@@ -29,6 +33,10 @@ class UserPasswordResetController extends Controller
             return back()->withErrors([
                 'password_reset' => '再設定メールを送信できませんでした。メール設定を確認してください。',
             ]);
+        }
+
+        if ($status === Password::RESET_LINK_SENT && $preview !== null) {
+            return $preview->response();
         }
 
         return match ($status) {
