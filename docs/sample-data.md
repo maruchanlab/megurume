@@ -45,7 +45,7 @@ php artisan sample:setup --pattern=deleted
 php artisan sample:setup --pattern=many --reset
 ```
 
-ジャンルだけ投入済みの場合も含め、管理者admin以外の既存業務データがある場合は `--reset` が必要です。管理者1人だけなら、そのままセットアップできます。
+管理者adminとジャンルだけなら、そのままセットアップできます。社員や店舗などの既存業務データがある場合は `--reset` が必要です。
 
 ## システムテストの固定データ
 

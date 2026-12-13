@@ -47,9 +47,10 @@ exit(config("app.key") ? 1 : 0);
   php artisan key:generate --force
 fi
 
-echo "DBテーブルとテスト用管理者を準備しています..."
+echo "DBテーブル・テスト用管理者・ジャンルを準備しています..."
 php artisan migrate --force
 php artisan db:seed --class=AdminSeeder --force
+php artisan db:seed --class=GenreSeeder --force
 
 echo "セットアップ完了。Laravelは http://localhost:8000 で開きます。"
 

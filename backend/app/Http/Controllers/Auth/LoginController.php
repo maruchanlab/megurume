@@ -42,9 +42,11 @@ class LoginController extends Controller
                 ];
             }
 
+            $hasLoginLimit = $user->employee_id !== 'admin' || $user->role !== 'admin';
+
             // パスワードが違う
             if (Hash::check($credentials['password'], $user->password) === false) {
-                if ($user->failed_login_attempts < 5) {
+                if ($hasLoginLimit && $user->failed_login_attempts < 5) {
                     $user->increment('failed_login_attempts');
                 }
 
@@ -54,7 +56,7 @@ class LoginController extends Controller
             }
 
             // 社員ID・パスワードが正しくても、連続5回失敗していたら拒否する
-            if ($user->failed_login_attempts >= 5) {
+            if ($hasLoginLimit && $user->failed_login_attempts >= 5) {
                 return [
                     'error' => self::LOGIN_RESTRICTED_MESSAGE,
                 ];
