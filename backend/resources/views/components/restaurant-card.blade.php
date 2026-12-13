@@ -52,7 +52,7 @@
             @endif
         </p>
         @if ($restaurant->is_healthy_lunch_eligible)
-            <p class="text-sm font-semibold text-red-800">健康ランチ手当あり</p>
+            <x-ui.healthy-lunch />
         @endif
     </div>
 </article>

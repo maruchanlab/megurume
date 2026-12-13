@@ -44,12 +44,18 @@ Docker Desktopを起動しておきます。
 
 ## 普段の作業
 
-- 画面は`backend/resources/views`のBladeを編集します。
+- 画面は`backend/resources/views`のBladeを編集します。Dev Container起動時にTailwind CSSをビルドします。
+- 起動中にTailwindのクラスやCSSを変更したら、Dev Container内で `cd /workspace/backend && npm run build` を実行して画面を再読み込みします。
+- Dev Containerの外で実行する場合は、Node.js 22を用意し、`backend` で `npm ci` と `npm run build` を実行します。配信環境には生成された `backend/public/build` を含めます。
 - アプリのコードは`backend`フォルダーにあります。
 - DBデータはDockerボリュームに保存され、通常の停止では消えません。
 - GitHub Desktopで変更を確認し、Commit、Pushします。
 
 VS Code内のターミナルを使う場合も、すでにコンテナ内です。`backend`のartisanなどをホスト側へインストールする必要はありません。
+
+## 演習用のメールプレビュー
+
+ローカルの `backend/.env` で `MAIL_DEMO_PREVIEW=true` にし、`php artisan config:clear` を実行します。管理者がユーザー登録やパスワードリセットを実行すると、宛先・件名・実際の本文を画面に表示します。メール配送は行わず、登録と再設定リンクの発行は実行します。通常のメール送信に戻すときは `false` にします。
 
 ## DBの作成・更新（基本設計書 v4.1）
 

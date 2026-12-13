@@ -6,9 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $title }} | メグルメ</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js"
-        integrity="sha384-t+qLIxS5zM/KF99/doWY+dxTsavdvgayaZt8A9ntLsUjEkiXzYl5M3Ij8zVFPL9j"
-        crossorigin="anonymous"></script>
+    @vite('resources/css/app.css')
     @stack('styles')
 </head>
 <body class="min-h-dvh bg-stone-50 font-sans text-stone-900 antialiased">

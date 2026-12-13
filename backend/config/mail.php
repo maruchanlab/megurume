@@ -16,6 +16,8 @@ return [
 
     'default' => env('MAIL_MAILER', 'log'),
 
+    'demo_preview' => env('MAIL_DEMO_PREVIEW', false),
+
     /*
     |--------------------------------------------------------------------------
     | Mailer Configurations

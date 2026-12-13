@@ -1,812 +1,393 @@
-<x-layouts.app title="店舗情報編集・削除">
-    @push('styles')
-        <style>
-            @scope (.restaurant-form) {
-        .modal {
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.4);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-        }
+<x-layouts.page title="店舗情報編集・削除" content-width="max-w-3xl">
+    <x-ui.panel>
 
-        .modal[hidden] {
-            display: none;
-        }
-
-        .modal-content {
-            position: relative;
-            width: min(24rem, calc(100% - 2rem));
-            border-radius: 0.5rem;
-            max-height: 80vh;
-            overflow-y: auto;
-            padding: 20px;
-            background: white;
-            border: 1px solid #999;
-            text-align: center;
-        }
-
-        .close-button {
-            position: absolute;
-            top: 8px;
-            right: 10px;
-            border: none;
-            background: none;
-            font-size: 24px;
-            cursor: pointer;
-        }
-
-        .preview-area {
-            width: 200px;
-            height: 130px;
-            margin: 20px auto;
-            border: 2px solid #555;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .preview-area img {
-            max-width: 100%;
-            max-height: 100%;
-            object-fit: contain;
-        }
-
-        .modal-buttons {
-            display: flex;
-            justify-content: center;
-            gap: 30px;
-            margin-top: 20px;
-        }
-
-        .selected-file-row {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            margin: 5px 0;
-        }
-
-        .selected-file-row input {
-            width: min(220px, 100%);
-        }
-
-        .remove-file {
-            border: none;
-            background: none;
-            color: red;
-            font-size: 20px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-
-        .genre-select-button {
-            padding: 8px 16px;
-            border: 1px solid #888;
-            background: white;
-            cursor: pointer;
-            border-radius: 5px;
-        }
-
-        .genre-list {
-            display: none;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-top: 10px;
-            padding: 10px;
-            border: 1px solid #ccc;
-            border-radius: 5px;
-        }
-
-        .genre-list.open {
-            display: flex;
-        }
-
-        .genre-option {
-            padding: 6px 12px;
-            border: 1px solid #aaa;
-            background: white;
-            border-radius: 15px;
-            cursor: pointer;
-        }
-
-        .genre-option.selected {
-            background: #d6eaff;
-            border-color: #4285c5;
-            color: #17558c;
-        }
-
-        .selected-genres {
-            margin-top: 10px;
-        }
-
-        /* 店休日ボタン */
-        .closed-day-button {
-            width: 100%;
-            min-height: 44px;
-            border: 1px solid #aaa;
-            border-radius: 5px;
-            background: white;
-            cursor: pointer;
-            font-size: 14px;
-        }
-
-        .closed-day-button.selected {
-            background: #d6eaff;
-            border-color: #4285c5;
-            color: #17558c;
-        }
-
-        /* 登録済み写真 */
-        .existing-image-list {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            margin: 10px 0;
-        }
-
-        .existing-image-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .existing-image-item img {
-            width: 65px;
-            height: 55px;
-            object-fit: cover;
-        }
-
-        .error {
-            color: red;
-        }
-
-        /* 各入力項目 */
-        #editForm>div:not(.modal) {
-            margin-bottom: 22px;
-        }
-
-        /* 項目名 */
-        #editForm>div:not(.modal)>label:first-child {
-            display: block;
-            font-weight: bold;
-            margin-bottom: 8px;
-        }
-
-        /* テキスト・数値入力欄 */
-        #editForm input[type="text"],
-        #editForm input[type="tel"],
-        #editForm input[type="number"] {
-            display: block;
-            width: 100%;
-            max-width: 400px;
-            box-sizing: border-box;
-            padding: 10px;
-            border: 1px solid #ccc;
-            border-radius: 5px;
-            font-size: 15px;
-        }
-
-        /* 健康ランチ手当 */
-        .health-lunch-options {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-
-        .health-lunch-options label {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        /* 写真選択ボタン */
-        #editForm button:not(.closed-day-button):not(.genre-option):not(.genre-select-button) {
-            cursor: pointer;
-        }
-
-        /* 編集・キャンセル・削除ボタン */
-        .form-actions {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-top: 35px;
-            padding-top: 20px;
-            border-top: 1px solid #ddd;
-        }
-
-        /* キャンセル */
-        .form-actions-left a {
-            color: #666;
-            text-decoration: none;
-            font-size: 14px;
-        }
-
-        .form-actions-left a:hover {
-            text-decoration: underline;
-        }
-
-        /* 編集・削除 */
-        .form-actions-right {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        /* 編集・削除ボタン */
-        .form-actions-right>button,
-        .form-actions-right form>button {
-            padding: 10px 24px;
-            border: 1px solid #888;
-            border-radius: 5px;
-            background: white;
-            color: #333;
-            font-size: 15px;
-            cursor: pointer;
-        }
-
-        /* 編集・削除ボタンのホバー */
-        .form-actions-right>button:hover,
-        .form-actions-right form>button:hover {
-            background: #eee;
-        }
-
-        /* 削除ボタン */
-        .form-actions .delete-button {
-            color: #d33;
-            border-color: #d33;
-        }
-
-        .form-actions .delete-button:hover {
-            background: #fff0f0;
-        }
-
-        /* 削除フォーム */
-        .form-actions form {
-            margin: 0;
-        }
-
-        /* エラー */
-        .error {
-            margin-top: 5px;
-        }
-
-        /* スマートフォン */
-        @media (max-width: 600px) {
-            .form-actions {
-                flex-wrap: wrap;
-            }
-        }
-
-        /* 必須マーク */
-        .required-mark {
-            color: red;
-            font-size: 14px;
-            font-weight: bold;
-            vertical-align: super;
-            margin-left: 3px;
-        }
-
-        .existing-image-item {
-            position: relative;
-            display: inline-flex;
-            align-items: center;
-            margin: 10px;
-        }
-
-        .existing-image-item img {
-            width: 150px;
-            height: 110px;
-            object-fit: cover;
-            border-radius: 5px;
-        }
-
-        .image-remove-button {
-            position: absolute;
-            top: -8px;
-            right: -8px;
-            width: 28px;
-            height: 28px;
-            border: none;
-            border-radius: 50%;
-            background: #e53935;
-            color: white;
-            font-size: 21px;
-            font-weight: bold;
-            line-height: 1;
-            cursor: pointer;
-        }
-
-        .image-remove-button:hover {
-            background: #b71c1c;
-        }
-            }
-        </style>
-    @endpush
-
-    <main class="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
-        <h1 class="border-b border-stone-300 pb-4 text-2xl font-semibold">店舗情報編集・削除</h1>
-
-        <x-ui.panel class="restaurant-form">
-
-        @if ($errors->any())
-        <div class="error">
-            <p>入力内容を確認してください。</p>
-
+    @if ($errors->any())
+        <x-ui.alert tone="error" class="mb-4">
+            <span class="block font-semibold">入力内容を確認してください。</span>
             @foreach ($errors->all() as $error)
-            <p>{{ $error }}</p>
+                <span class="block">{{ $error }}</span>
             @endforeach
+        </x-ui.alert>
+    @endif
+
+    <form
+        id="editForm"
+        method="POST"
+        action="{{ route('restaurants.update', $restaurant) }}"
+        enctype="multipart/form-data" class="grid gap-5 sm:grid-cols-2">
+        @csrf
+        @method('PUT')
+
+        <!-- 店舗名 -->
+        <div class="sm:col-span-2">
+            <x-ui.input id="name" name="name" label="店舗名" type="text" maxlength="150"
+            :value="old('name', $restaurant->name)" :error="$errors->first('name')" required />
         </div>
-        @endif
 
-        <form
-            id="editForm"
-            method="POST"
-            action="{{ route('restaurants.update', $restaurant) }}"
-            enctype="multipart/form-data">
-            @csrf
-            @method('PUT')
+        <!-- 住所 -->
+        <div class="sm:col-span-2">
+            <x-ui.input id="address" name="address" label="住所" type="text" maxlength="255"
+            :value="old('address', $restaurant->address)" :error="$errors->first('address')" required />
+        </div>
 
-            <!-- 店舗名 -->
-            <div>
-                <label for="name">
-                    店舗名<span class="required-mark">*</span>
-                </label>
+        <!-- 電話番号 -->
+        <x-ui.input id="phone_number" name="phone_number" label="電話番号" type="tel" maxlength="20"
+            :value="old('phone_number', $restaurant->phone_number)" :error="$errors->first('phone_number')" />
+
+        <!-- 店休日 -->
+        <div class="min-w-0 space-y-2">
+            <label class="block text-sm font-semibold text-stone-800">店休日</label>
+
+            <div class="mt-2 grid max-w-xs grid-cols-7 gap-1 sm:gap-2">
+                @foreach (['月', '火', '水', '木', '金', '土', '日'] as $day)
+                <button
+                    type="button"
+                    class="closed-day-button min-h-11 min-w-0 cursor-pointer rounded-md border border-stone-400 bg-white text-sm font-semibold text-stone-800 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800 [&.selected]:border-amber-700 [&.selected]:bg-amber-50 [&.selected]:text-amber-950"
+                    data-day="{{ $day }}"
+                    onclick="toggleClosedDay(this)">
+                    {{ $day }}
+                </button>
+                @endforeach
+            </div>
+
+            <input
+                type="hidden"
+                id="closed_days"
+                name="closed_days"
+                value="{{ old('closed_days', $restaurant->closed_days) }}">
+
+            @error('closed_days')
+            <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <!-- 価格帯 -->
+        <div class="min-w-0 space-y-2">
+            <label class="block text-sm font-semibold text-stone-800">価格帯</label>
+
+            <div class="grid max-w-sm grid-cols-[auto_minmax(0,1fr)_auto_auto_minmax(0,1fr)] items-center gap-1 sm:gap-2">
+                <label for="price_min">￥</label>
                 <input
-                    type="text"
-                    id="name"
-                    name="name"
-                    value="{{ old('name', $restaurant->name) }}"
-                    maxlength="150"
-                    required>
-                @error('name')
-                <p class="error">{{ $message }}</p>
-                @enderror
-            </div>
+                    type="number"
+                    id="price_min"
+                    aria-label="最低価格"
+                    class="min-h-11 w-full min-w-0 rounded-md border border-stone-400 bg-white px-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-amber-800"
+                    name="price_min"
+                    value="{{ old('price_min', $restaurant->price_min) }}"
+                    min="0">
 
-            <!-- 住所 -->
-            <div>
-                <label for="address">
-                    住所<span class="required-mark">*</span>
-                </label>
+                <span>～</span>
+
+                <label for="price_max">￥</label>
                 <input
-                    type="text"
-                    id="address"
-                    name="address"
-                    value="{{ old('address', $restaurant->address) }}"
-                    maxlength="255"
-                    required>
-                @error('address')
-                <p class="error">{{ $message }}</p>
-                @enderror
+                    type="number"
+                    id="price_max"
+                    aria-label="最高価格"
+                    class="min-h-11 w-full min-w-0 rounded-md border border-stone-400 bg-white px-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-amber-800"
+                    name="price_max"
+                    value="{{ old('price_max', $restaurant->price_max) }}"
+                    min="0">
             </div>
 
-            <!-- 電話番号 -->
+            @error('price_min')
+            <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
+            @enderror
+
+            @error('price_max')
+            <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <!-- ジャンル -->
+        <div class="min-w-0 space-y-2">
+            <label class="block text-sm font-semibold text-stone-800">
+                ジャンル<span class="ml-1 text-red-800">*</span>
+            </label>
+
             <div>
-                <label for="phone_number">電話番号</label>
+                <x-ui.button variant="secondary" onclick="toggleGenreList()">ジャンルを選択</x-ui.button>
+            </div>
+
+            <div id="genreList" class="hidden flex-wrap gap-2 rounded-md border border-stone-200 bg-stone-50 p-3">
+                @foreach ($genres as $genre)
+                <button
+                    type="button"
+                    class="genre-option px-3 py-2 min-h-11 min-w-0 cursor-pointer rounded-md border border-stone-400 bg-white text-sm font-semibold text-stone-800 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800 [&.selected]:border-amber-700 [&.selected]:bg-amber-50 [&.selected]:text-amber-950"
+                    data-id="{{ $genre->id }}"
+                    data-name="{{ $genre->name }}"
+                    onclick="toggleGenre(this)">
+                    {{ $genre->name }}
+                </button>
+                @endforeach
+            </div>
+
+            @for ($i = 1; $i <= 5; $i++)
                 <input
-                    type="tel"
-                    id="phone_number"
-                    name="phone_number"
-                    value="{{ old('phone_number', $restaurant->phone_number) }}"
-                    maxlength="20">
-                @error('phone_number')
-                <p class="error">{{ $message }}</p>
+                type="hidden"
+                id="genre_id_{{ $i }}"
+                name="genre_id_{{ $i }}"
+                value="{{ old('genre_id_' . $i, $restaurant->{'genre_id_' . $i}) }}">
+
+                @error('genre_id_' . $i)
+                <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
                 @enderror
-            </div>
+                @endfor
 
-            <!-- 店休日 -->
-            <div>
-                <label>店休日</label>
+                <p id="genreError" class="mt-1 text-sm text-red-800" aria-live="polite"></p>
+        </div>
 
-                <div class="mt-2 grid max-w-xs grid-cols-7 gap-1 sm:gap-2">
-                    @foreach (['月', '火', '水', '木', '金', '土', '日'] as $day)
-                    <button
-                        type="button"
-                        class="closed-day-button"
-                        data-day="{{ $day }}"
-                        onclick="toggleClosedDay(this)">
-                        {{ $day }}
-                    </button>
-                    @endforeach
-                </div>
+        <!-- 健康ランチ手当 -->
+        <div class="min-w-0 space-y-2">
+            <label class="block text-sm font-semibold text-stone-800">健康ランチ手当対象</label>
 
-                <input
-                    type="hidden"
-                    id="closed_days"
-                    name="closed_days"
-                    value="{{ old('closed_days', $restaurant->closed_days) }}">
-
-                @error('closed_days')
-                <p class="error">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <!-- 価格帯 -->
-            <div>
-                <label>価格帯</label>
-
-                <div class="grid max-w-sm grid-cols-[auto_minmax(0,1fr)_auto_auto_minmax(0,1fr)] items-center gap-1 sm:gap-2">
-                    <label for="price_min">￥</label>
-                    <input
-                        type="number"
-                        id="price_min"
-                        aria-label="最低価格"
-                        class="w-full min-w-0"
-                        name="price_min"
-                        value="{{ old('price_min', $restaurant->price_min) }}"
-                        min="0">
-
-                    <span>～</span>
-
-                    <label for="price_max">￥</label>
-                    <input
-                        type="number"
-                        id="price_max"
-                        aria-label="最高価格"
-                        class="w-full min-w-0"
-                        name="price_max"
-                        value="{{ old('price_max', $restaurant->price_max) }}"
-                        min="0">
-                </div>
-
-                @error('price_min')
-                <p class="error">{{ $message }}</p>
-                @enderror
-
-                @error('price_max')
-                <p class="error">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <!-- ジャンル -->
-            <div>
+            @if ($isAdmin)
+            <div class="flex flex-wrap items-center gap-4 [&_label]:inline-flex [&_label]:items-center [&_label]:gap-2 [&_input]:accent-stone-800">
                 <label>
-                    ジャンル<span class="required-mark">*</span>
+                    <input
+                        type="radio"
+                        name="is_healthy_lunch_eligible"
+                        value="1"
+                        {{ (string) old(
+                            'is_healthy_lunch_eligible',
+                            (int) $restaurant->is_healthy_lunch_eligible
+                        ) === '1' ? 'checked' : '' }}>
+                    対象
                 </label>
 
-                <div>
-                    <button
-                        type="button"
-                        class="genre-select-button"
-                        onclick="toggleGenreList()">
-                        ジャンルを選択
-                    </button>
-                </div>
-
-                <div id="genreList" class="genre-list">
-                    @foreach ($genres as $genre)
-                    <button
-                        type="button"
-                        class="genre-option"
-                        data-id="{{ $genre->id }}"
-                        data-name="{{ $genre->name }}"
-                        onclick="toggleGenre(this)">
-                        {{ $genre->name }}
-                    </button>
-                    @endforeach
-                </div>
-
-                @for ($i = 1; $i <= 5; $i++)
+                <label>
                     <input
-                    type="hidden"
-                    id="genre_id_{{ $i }}"
-                    name="genre_id_{{ $i }}"
-                    value="{{ old('genre_id_' . $i, $restaurant->{'genre_id_' . $i}) }}">
-
-                    @error('genre_id_' . $i)
-                    <p class="error">{{ $message }}</p>
-                    @enderror
-                    @endfor
-
-                    <p id="genreError" class="error"></p>
+                        type="radio"
+                        name="is_healthy_lunch_eligible"
+                        value="0"
+                        {{ (string) old(
+                            'is_healthy_lunch_eligible',
+                            (int) $restaurant->is_healthy_lunch_eligible
+                        ) === '0' ? 'checked' : '' }}>
+                    対象外
+                </label>
             </div>
+            @else
+            <p>
+                {{ $restaurant->is_healthy_lunch_eligible
+                    ? '対象'
+                    : '対象外' }}
+            </p>
+            <p>この項目は管理者のみ変更できます。</p>
+            @endif
+        </div>
 
-            <!-- 健康ランチ手当 -->
-            <div>
-                <label>健康ランチ手当対象</label>
+        <!-- 店舗写真 -->
+        <div class="min-w-0 space-y-2">
+            <label class="block text-sm font-semibold text-stone-800">店舗写真</label>
 
-                @if ($isAdmin)
-                <div class="health-lunch-options">
-                    <label>
-                        <input
-                            type="radio"
-                            name="is_healthy_lunch_eligible"
-                            value="1"
-                            {{ (string) old(
-                                'is_healthy_lunch_eligible',
-                                (int) $restaurant->is_healthy_lunch_eligible
-                            ) === '1' ? 'checked' : '' }}>
-                        対象
-                    </label>
+            @if ($restaurant->store_image)
+            <div class="flex flex-wrap gap-3">
+                <div class="existing-image-item relative inline-flex [&>img]:h-24 [&>img]:w-32 [&>img]:rounded-md [&>img]:object-cover">
+                    <img
+                        src="{{ asset('storage/' . $restaurant->store_image) }}"
+                        alt="現在の店舗写真">
 
-                    <label>
-                        <input
-                            type="radio"
-                            name="is_healthy_lunch_eligible"
-                            value="0"
-                            {{ (string) old(
-                                'is_healthy_lunch_eligible',
-                                (int) $restaurant->is_healthy_lunch_eligible
-                            ) === '0' ? 'checked' : '' }}>
-                        対象外
-                    </label>
+                    <button
+                        type="button"
+                        class="absolute right-1 top-1 grid size-9 cursor-pointer place-items-center rounded-md bg-red-800 text-white hover:bg-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+                        onclick="removeExistingImage(this)">
+                        ×
+                    </button>
+
+                    <input
+                        type="checkbox"
+                        name="remove_store_image"
+                        value="1"
+                        hidden
+                        {{ old('remove_store_image') ? 'checked' : '' }}>
                 </div>
-                @else
-                <p>
-                    {{ $restaurant->is_healthy_lunch_eligible
-                        ? '対象'
-                        : '対象外' }}
-                </p>
-                <p>この項目は管理者のみ変更できます。</p>
-                @endif
             </div>
+            @endif
 
-            <!-- 店舗写真 -->
-            <div>
-                <label>店舗写真</label>
+            <p>新しい写真を選択すると差し替えられます。</p>
 
-                @if ($restaurant->store_image)
-                <div class="existing-image-list">
-                    <div class="existing-image-item">
+            <div id="storeFileList"></div>
+
+            <x-ui.button variant="secondary" onclick="openPhotoDialog('store')">ファイルを選択</x-ui.button>
+
+            <input
+                type="file"
+                id="store_image"
+                name="store_image"
+                accept="image/jpeg,image/png,image/webp"
+                hidden>
+
+            <input
+                type="file"
+                id="store_picker"
+                accept="image/jpeg,image/png,image/webp"
+                hidden>
+
+            <p class="mt-1 text-sm text-stone-600">JPEG・PNG・WebP（大きい写真は自動で圧縮されます／1枚5 MiBまで）</p>
+            <p id="restaurant-photo-status" data-restaurant-photo-status role="status" class="mt-1 text-sm text-stone-600" hidden></p>
+            <p id="restaurant-photo-error" data-restaurant-photo-error role="alert" class="mt-2 text-sm text-red-800" hidden></p>
+            @error('store_image')
+            <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <!-- 料理写真 -->
+        <div class="min-w-0 space-y-2">
+            <label class="block text-sm font-semibold text-stone-800">料理写真（最大5枚）</label>
+
+            <div class="flex flex-wrap gap-3">
+                @for ($i = 1; $i <= 5; $i++)
+                    @php
+                    $column='food_image_' . $i;
+                    $image=$restaurant->$column;
+                    @endphp
+
+                    @if ($image)
+                    <div class="existing-image-item relative inline-flex [&>img]:h-24 [&>img]:w-32 [&>img]:rounded-md [&>img]:object-cover">
                         <img
-                            src="{{ asset('storage/' . $restaurant->store_image) }}"
-                            alt="現在の店舗写真">
+                            src="{{ asset('storage/' . $image) }}"
+                            alt="料理写真{{ $i }}">
 
                         <button
                             type="button"
-                            class="image-remove-button"
+                            class="absolute right-1 top-1 grid size-9 cursor-pointer place-items-center rounded-md bg-red-800 text-white hover:bg-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
                             onclick="removeExistingImage(this)">
                             ×
                         </button>
 
                         <input
                             type="checkbox"
-                            name="remove_store_image"
-                            value="1"
+                            class="existing-food-remove"
+                            name="remove_food_images[]"
+                            value="{{ $i }}"
                             hidden
-                            {{ old('remove_store_image') ? 'checked' : '' }}>
+                            {{ in_array(
+                    (string) $i,
+                    old('remove_food_images', [])
+                ) ? 'checked' : '' }}
+                            onchange="updateFoodPhotoCount()">
                     </div>
-                </div>
-                @endif
-
-                <p>新しい写真を選択すると差し替えられます。</p>
-
-                <div id="storeFileList"></div>
-
-                <button
-                    type="button"
-                    onclick="openPhotoDialog('store')">
-                    ファイルを選択
-                </button>
-
-                <input
-                    type="file"
-                    id="store_image"
-                    name="store_image"
-                    accept="image/jpeg,image/png,image/webp"
-                    hidden>
-
-                <input
-                    type="file"
-                    id="store_picker"
-                    accept="image/jpeg,image/png,image/webp"
-                    hidden>
-
-                <p class="photo-requirements mt-1 text-sm text-stone-600">JPEG・PNG・WebP（大きい写真は自動で圧縮されます／1枚5 MiBまで）</p>
-                <p id="restaurant-photo-status" data-restaurant-photo-status role="status" class="photo-requirements mt-1 text-sm text-stone-600" hidden></p>
-                <p id="restaurant-photo-error" data-restaurant-photo-error role="alert" class="mt-2 text-sm text-red-800" hidden></p>
-                @error('store_image')
-                <p class="error">{{ $message }}</p>
-                @enderror
+                    @endif
+                    @endfor
             </div>
 
-            <!-- 料理写真 -->
-            <div>
-                <label>料理写真（最大5枚）</label>
+            <div id="foodFileList"></div>
 
-                <div class="existing-image-list">
-                    @for ($i = 1; $i <= 5; $i++)
-                        @php
-                        $column='food_image_' . $i;
-                        $image=$restaurant->$column;
-                        @endphp
+            <p>追加する料理写真を選択してください。</p>
 
-                        @if ($image)
-                        <div class="existing-image-item">
-                            <img
-                                src="{{ asset('storage/' . $image) }}"
-                                alt="料理写真{{ $i }}">
+            <x-ui.button variant="secondary" onclick="openPhotoDialog('food')">ファイルを選択</x-ui.button>
 
-                            <button
-                                type="button"
-                                class="image-remove-button"
-                                onclick="removeExistingImage(this)">
-                                ×
-                            </button>
+            <input
+                type="file"
+                id="food_images"
+                name="food_images[]"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                hidden>
 
-                            <input
-                                type="checkbox"
-                                class="existing-food-remove"
-                                name="remove_food_images[]"
-                                value="{{ $i }}"
-                                hidden
-                                {{ in_array(
-                        (string) $i,
-                        old('remove_food_images', [])
-                    ) ? 'checked' : '' }}
-                                onchange="updateFoodPhotoCount()">
-                        </div>
-                        @endif
-                        @endfor
-                </div>
+            <input
+                type="file"
+                id="food_picker"
+                accept="image/jpeg,image/png,image/webp"
+                hidden>
 
-                <div id="foodFileList"></div>
+            @error('food_images')
+            <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
+            @enderror
 
-                <p>追加する料理写真を選択してください。</p>
-
-                <button
-                    type="button"
-                    onclick="openPhotoDialog('food')">
-                    ファイルを選択
-                </button>
-
-                <input
-                    type="file"
-                    id="food_images"
-                    name="food_images[]"
-                    accept="image/jpeg,image/png,image/webp"
-                    multiple
-                    hidden>
-
-                <input
-                    type="file"
-                    id="food_picker"
-                    accept="image/jpeg,image/png,image/webp"
-                    hidden>
-
-                @error('food_images')
-                <p class="error">{{ $message }}</p>
-                @enderror
-
-                @error('food_images.*')
-                <p class="error">{{ $message }}</p>
-                @enderror
-            </div>
-
-
-            <!-- 編集確認ポップアップ -->
-            <div id="editModal" class="modal" hidden>
-                <div class="modal-content">
-
-                    <button
-                        type="button"
-                        class="close-button"
-                        onclick="closeEditModal()">
-                        ×
-                    </button>
-
-                    <p>この店舗情報を編集します。</p>
-
-                    <div class="modal-buttons">
-                        <button type="button" onclick="closeEditModal()">
-                            キャンセル
-                        </button>
-
-                        <button type="button" onclick="submitEditForm()">
-                            編集する
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 写真確認ポップアップ -->
-            <div id="photoModal" class="modal" hidden>
-                <div class="modal-content">
-
-                    <button
-                        type="button"
-                        class="close-button"
-                        onclick="closePhotoDialog()">
-                        ×
-                    </button>
-
-                    <h3 id="modalTitle">写真</h3>
-
-                    <p id="restaurant-photo-modal-status" data-restaurant-photo-status role="status" class="photo-requirements mt-2 text-sm text-stone-600" hidden></p>
-                    <p id="restaurant-photo-modal-error" data-restaurant-photo-error role="alert" class="mt-2 text-sm text-red-800" hidden></p>
-                    <div class="preview-area">
-                        <img
-                            id="previewImage"
-                            src=""
-                            alt="選択した写真">
-                    </div>
-
-                    <div class="modal-buttons">
-                        <button
-                            type="button"
-                            onclick="reselectPhoto()">
-                            再選択
-                        </button>
-
-                        <button
-                            type="button"
-                            onclick="confirmPhoto()">
-                            登録
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </form>
-
-        <!-- 編集・キャンセル・削除ボタン -->
-        <div class="form-actions">
-
-            <!-- 左側：キャンセル -->
-            <div class="form-actions-left">
-                <a href="{{ route('home') }}">
-                    キャンセル
-                </a>
-            </div>
-
-            <!-- 右側：編集・削除 -->
-            <div class="form-actions-right">
-
-                <button type="button" onclick="openEditModal()">
-                    編集
-                </button>
-
-                <!-- 削除フォーム -->
-                <form
-                    id="deleteForm"
-                    method="POST"
-                    action="{{ route('restaurants.destroy', $restaurant) }}">
-                    @csrf
-                    @method('DELETE')
-
-                    <button
-                        type="button"
-                        class="delete-button"
-                        onclick="openDeleteModal()">
-                        削除
-                    </button>
-
-                    <!-- 削除確認ポップアップ -->
-                    <div id="deleteModal" class="modal" hidden>
-                        <div class="modal-content">
-
-                            <button
-                                type="button"
-                                class="close-button"
-                                onclick="closeDeleteModal()">
-                                ×
-                            </button>
-
-                            <p>この店舗情報を削除します。</p>
-
-                            <div class="modal-buttons">
-                                <button type="button" onclick="closeDeleteModal()">
-                                    キャンセル
-                                </button>
-
-                                <button type="submit">
-                                    削除する
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </form>
-
-            </div>
+            @error('food_images.*')
+            <p class="mt-1 text-sm text-red-800" role="alert">{{ $message }}</p>
+            @enderror
         </div>
-        </x-ui.panel>
-    </main>
+
+
+        <!-- 編集確認ポップアップ -->
+        <x-ui.confirm-dialog id="editModal" title="店舗情報の編集" heading-id="editModalTitle" close-action="closeEditModal()">
+            <p>この店舗情報を編集します。</p>
+
+            <div class="flex flex-wrap justify-end gap-2 border-t border-stone-200 pt-3">
+                <x-ui.button variant="secondary" onclick="closeEditModal()">
+                    キャンセル
+                </x-ui.button>
+
+                <x-ui.button variant="primary" onclick="submitEditForm()">
+                    編集する
+                </x-ui.button>
+            </div>
+        </x-ui.confirm-dialog>
+
+        <!-- 写真確認ポップアップ -->
+        <x-ui.confirm-dialog id="photoModal" title="写真" heading-id="modalTitle" close-action="closePhotoDialog()">
+            <p id="restaurant-photo-modal-status" data-restaurant-photo-status role="status" class="mt-2 text-sm text-stone-600" hidden></p>
+            <p id="restaurant-photo-modal-error" data-restaurant-photo-error role="alert" class="mt-2 text-sm text-red-800" hidden></p>
+            <div class="grid min-h-32 place-items-center rounded-md border border-stone-200 bg-stone-50 p-2 [&>img]:max-h-64 [&>img]:max-w-full [&>img]:object-contain">
+                <img
+                    id="previewImage"
+                    src=""
+                    alt="選択した写真">
+            </div>
+
+            <div class="flex flex-wrap justify-end gap-2 border-t border-stone-200 pt-3">
+                <x-ui.button variant="secondary" onclick="reselectPhoto()">
+                    再選択
+                </x-ui.button>
+
+                <x-ui.button variant="primary" onclick="confirmPhoto()">
+                    登録
+                </x-ui.button>
+            </div>
+        </x-ui.confirm-dialog>
+    </form>
+
+    <!-- 編集・キャンセル・削除ボタン -->
+    <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-4">
+
+        <!-- 左側：キャンセル -->
+        <x-ui.button variant="secondary" :href="route('home')">キャンセル</x-ui.button>
+
+        <!-- 右側：編集・削除 -->
+        <div class="flex flex-wrap items-center gap-3">
+            <x-ui.button onclick="openEditModal()">編集</x-ui.button>
+
+            <!-- 削除フォーム -->
+            <form
+                id="deleteForm"
+                method="POST"
+                action="{{ route('restaurants.destroy', $restaurant) }}">
+                @csrf
+                @method('DELETE')
+
+                <x-ui.button variant="danger" onclick="openDeleteModal()">削除</x-ui.button>
+
+                <!-- 削除確認ポップアップ -->
+                <x-ui.confirm-dialog id="deleteModal" title="店舗情報の削除" heading-id="deleteModalTitle" close-action="closeDeleteModal()">
+                    <p class="wrap-anywhere">「{{ $restaurant->name }}」の店舗情報を削除します。</p>
+
+                    <div class="flex flex-wrap justify-end gap-2 border-t border-stone-200 pt-3">
+                        <x-ui.button variant="secondary" onclick="closeDeleteModal()">
+                            キャンセル
+                        </x-ui.button>
+
+                        <x-ui.button type="submit" variant="danger">
+                            削除する
+                        </x-ui.button>
+                    </div>
+                </x-ui.confirm-dialog>
+            </form>
+
+        </div>
+    </div>
+    </x-ui.panel>
 
     @push('scripts')
         <script src="{{ asset('js/image-compressor.js') }}"></script>
         <script src="{{ asset('js/restaurant-photo-input.js') }}"></script>
         <script>
+            document.getElementById('photoModal').addEventListener('cancel', (event) => {
+                event.preventDefault();
+                closePhotoDialog();
+            });
+
             const storeInput = document.getElementById('store_image');
             const foodInput = document.getElementById('food_images');
 
@@ -925,7 +506,7 @@
 
                 previewImage.src = url;
 
-                document.getElementById('photoModal').hidden = false;
+                document.getElementById('photoModal').showModal();
             }
 
             // 写真を確定
@@ -1023,16 +604,17 @@
             // ファイル名と削除ボタンを作成
             function createFileItem(fileName, removeFunction) {
                 const item = document.createElement('div');
-                item.className = 'selected-file-row';
+                item.className = 'my-2 flex min-w-0 items-center gap-2';
 
                 const name = document.createElement('input');
                 name.type = 'text';
                 name.value = fileName;
                 name.readOnly = true;
+                name.className = 'min-h-11 min-w-0 flex-1 rounded-md border border-stone-300 bg-stone-50 px-3 text-sm';
 
                 const remove = document.createElement('button');
                 remove.type = 'button';
-                remove.className = 'remove-file';
+                remove.className = 'grid size-11 shrink-0 cursor-pointer place-items-center rounded-md border border-stone-300 bg-white font-semibold text-red-800 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800';
                 remove.textContent = '×';
                 remove.title = '写真を削除';
 
@@ -1053,11 +635,11 @@
                 photoSelectionSeq++;
                 cancelRestaurantPhotoPreparation();
                 showRestaurantPhotoError();
-                document.getElementById('photoModal').hidden = true;
+                document.getElementById('photoModal').close();
 
                 clearPreviewUrls();
 
-                document.getElementById('previewImage').src = '';
+                document.getElementById('previewImage').removeAttribute('src');
 
                 pendingStore = null;
                 pendingFood = null;
@@ -1082,7 +664,8 @@
 
             function toggleGenreList() {
                 document.getElementById('genreList')
-                    .classList.toggle('open');
+                    .classList.toggle('hidden');
+                document.getElementById('genreList').classList.toggle('flex');
             }
 
             function toggleGenre(button) {
@@ -1170,7 +753,7 @@
                     document.getElementById('closed_days').value;
 
                 if (oldValue) {
-                    selectedClosedDays = oldValue.split('、');
+                    selectedClosedDays = oldValue.split('、').map(day => day.replace(/曜日$/, ''));
                 }
 
                 document.querySelectorAll(
@@ -1196,11 +779,11 @@
                     return;
                 }
 
-                document.getElementById('editModal').hidden = false;
+                document.getElementById('editModal').showModal();
             }
 
             function closeEditModal() {
-                document.getElementById('editModal').hidden = true;
+                document.getElementById('editModal').close();
             }
 
             function submitEditForm() {
@@ -1209,11 +792,11 @@
 
             // 削除確認
             function openDeleteModal() {
-                document.getElementById('deleteModal').hidden = false;
+                document.getElementById('deleteModal').showModal();
             }
 
             function closeDeleteModal() {
-                document.getElementById('deleteModal').hidden = true;
+                document.getElementById('deleteModal').close();
             }
             // 削除対象にした画像を画面上で非表示にする
             function toggleImageRemoval(checkbox) {
@@ -1263,7 +846,8 @@
             });
 
             initializeClosedDays();
+            updateClosedDays();
             initializeGenres();
         </script>
     @endpush
-</x-layouts.app>
+</x-layouts.page>

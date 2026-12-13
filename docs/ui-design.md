@@ -30,7 +30,7 @@
 
 画面の見本は [マイページ](../backend/resources/views/profile/show.blade.php) と [ログイン画面](../backend/resources/views/auth/login.blade.php) です。フォームのラベルは欄の上、項目ごとのエラーは欄の下に表示します。モーダルはキーボードでも閉じられる `dialog` を使い、エラー時は該当項目まで戻れるようにします。画面文言と入力項目は対象機能の設計に合わせます。
 
-Tailwindは共通レイアウトで読み込みます。クラスはBladeで完全な名前を書き、画面単位で別のCSSフレームワークやCDNを追加する必要はありません。HTMLメールは共通の配色をインラインCSSで指定します。
+Tailwind CSSはViteで事前にビルドし、共通レイアウトから読み込みます。クラスはBlade・JavaScriptに完全な名前で書きます。編集後は `backend` で `npm run build` を実行します。HTMLメールは共通の配色をインラインCSSで指定します。
 
 ## 画面を追加するAI・担当者への指示
 

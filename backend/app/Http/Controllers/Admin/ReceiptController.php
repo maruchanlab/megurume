@@ -27,10 +27,10 @@ class ReceiptController extends Controller
         $receipts = Receipt::query()
             // 提出者・店舗は論理削除済みでも表示する（Model側でwithTrashed済み）
             ->with(['user', 'restaurant'])
-            ->when($filters['date_from'] ?? null, fn ($query, string $from) => $query->whereDate('paid_on', '>=', $from))
-            ->when($filters['date_to'] ?? null, fn ($query, string $to) => $query->whereDate('paid_on', '<=', $to))
+            ->when($filters['date_from'] ?? null, fn ($query, string $from) => $query->whereDate('receipt_date', '>=', $from))
+            ->when($filters['date_to'] ?? null, fn ($query, string $to) => $query->whereDate('receipt_date', '<=', $to))
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', $status))
-            ->orderByDesc('paid_on')
+            ->orderByDesc('receipt_date')
             ->orderByDesc('submitted_at')
             ->orderByDesc('id')
             ->paginate(self::PER_PAGE)
@@ -64,9 +64,9 @@ class ReceiptController extends Controller
         $payment = $request->validate([
             'paid_on' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:1000-01-01'],
         ], [
-            'paid_on.required' => '支払日を入力してください。',
-            'paid_on.date_format' => '支払日を正しい日付で入力してください。',
-            'paid_on.after_or_equal' => '支払日を正しい日付で入力してください。',
+            'paid_on.required' => '手当支給日を入力してください。',
+            'paid_on.date_format' => '手当支給日を正しい日付で入力してください。',
+            'paid_on.after_or_equal' => '手当支給日を正しい日付で入力してください。',
         ]);
 
         $recorded = DB::transaction(function () use ($receipt, $payment): bool {
@@ -82,8 +82,8 @@ class ReceiptController extends Controller
 
         return redirect()->route('admin.receipts.show', $receipt)
             ->with($recorded ? 'status' : 'error', $recorded
-                ? '支払日を保存しました。'
-                : '支払日は承認済みの領収書に登録できます。');
+                ? '手当支給日を保存しました。'
+                : '手当支給日は承認済みの領収書に登録できます。');
     }
 
     public function approve(Request $request, Receipt $receipt): RedirectResponse

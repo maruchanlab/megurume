@@ -271,7 +271,7 @@ class RestaurantIndexTest extends TestCase
         $this->actingAs($admin)->put(route('restaurants.update', $restaurant), $update)->assertSessionHasNoErrors();
 
         $this->actingAs($this->employee)->get($filter)->assertSee($restaurant->name);
-        $this->get(route('restaurants.show', $restaurant))->assertSee('健康ランチ手当対象：有')
+        $this->get(route('restaurants.show', $restaurant))->assertSee('健康ランチ手当あり')
             ->assertSee(route('receipts.create', ['restaurant_id' => $restaurant->id]), false);
     }
 

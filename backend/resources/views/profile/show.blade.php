@@ -1,4 +1,4 @@
-<x-layouts.app title="マイページ">
+<x-layouts.page title="マイページ" content-width="max-w-3xl">
     @php
         $fields = [
             'username' => ['label' => 'ユーザー名', 'type' => 'text', 'length' => 50, 'autocomplete' => 'nickname'],
@@ -14,68 +14,63 @@
         ];
     @endphp
 
-    <main class="mx-auto max-w-3xl space-y-5 px-4 py-8 sm:px-6 sm:py-12">
-        <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">マイページ</h1>
+    @if (session('status'))
+        <x-ui.alert tone="success">{{ session('status') }}</x-ui.alert>
+    @endif
 
-        @if (session('status'))
-            <x-ui.alert tone="success">{{ session('status') }}</x-ui.alert>
-        @endif
-
-        <x-ui.panel>
-            <dl class="divide-y divide-stone-200">
-                @foreach ($fields as $name => $field)
-                    <div class="grid gap-1 py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4">
-                        <dt class="font-medium text-stone-700">{{ $field['label'] }}</dt>
-                        <dd class="min-w-0 wrap-anywhere">{{ $user->{$name} ?? '未登録' }}</dd>
-                    </div>
-                @endforeach
-            </dl>
-
-            <x-ui.button id="open-profile-edit" class="mt-5 w-full sm:w-auto" aria-haspopup="dialog">
-                ユーザー情報編集
-            </x-ui.button>
-        </x-ui.panel>
-
-        <dialog id="profile-edit" aria-labelledby="profile-edit-title"
-            @if ($errors->getBag('profile')->any()) data-reopen @endif
-            class="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-xl overflow-y-auto rounded-md border border-stone-300 bg-white p-5 text-stone-900 backdrop:bg-stone-900/40 sm:p-6">
-            <div class="mb-5 flex items-center justify-between gap-4">
-                <h2 id="profile-edit-title" class="text-xl font-semibold">ユーザー情報編集</h2>
-                <form method="dialog">
-                    <x-ui.button type="submit" variant="secondary" class="size-11"
-                        aria-label="編集画面を閉じる">×</x-ui.button>
-                </form>
-            </div>
-
-            <form method="POST" action="{{ route('profile.update') }}" class="space-y-4">
-                @csrf
-                @method('PATCH')
-
-                @foreach ($fields as $name => $field)
-                    <x-ui.input :label="$field['label']" :id="$name" :name="$name"
-                        :type="$field['type']" :maxlength="$field['length']"
-                        :autocomplete="$field['autocomplete']" :value="old($name, $user->{$name})"
-                        :error="$errors->getBag('profile')->first($name)"
-                        :required="in_array($name, ['full_name', 'email'], true)" />
-                @endforeach
-
-                <fieldset class="space-y-3 border-t border-stone-200 pt-4">
-                    <legend class="pr-3 font-semibold">パスワード変更</legend>
-                    <p class="text-sm text-stone-600">{{ \App\Rules\NewPassword::GUIDANCE }}</p>
-                    <p class="text-sm text-stone-600">パスワードを変更するときだけ入力してください。</p>
-                    @foreach ($passwordFields as $name => $label)
-                        <x-ui.input :label="$label" :id="$name" :name="$name" type="password"
-                            :autocomplete="$name === 'current_password' ? 'current-password' : 'new-password'"
-                            :error="$errors->getBag('profile')->first($name)" />
-                    @endforeach
-                </fieldset>
-
-                <div class="flex justify-end border-t border-stone-200 pt-4">
-                    <x-ui.button type="submit" class="w-full sm:w-auto">完了</x-ui.button>
+    <x-ui.panel>
+        <dl class="divide-y divide-stone-200">
+            @foreach ($fields as $name => $field)
+                <div class="grid gap-1 py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4">
+                    <dt class="font-medium text-stone-700">{{ $field['label'] }}</dt>
+                    <dd class="min-w-0 wrap-anywhere">{{ $user->{$name} ?? '未登録' }}</dd>
                 </div>
+            @endforeach
+        </dl>
+
+        <x-ui.button id="open-profile-edit" class="mt-5 w-full sm:w-auto" aria-haspopup="dialog">
+            ユーザー情報編集
+        </x-ui.button>
+    </x-ui.panel>
+
+    <x-ui.dialog id="profile-edit" aria-labelledby="profile-edit-title"
+        :data-reopen="($errors->getBag('profile')->any()) ? '' : null" width="max-w-xl">
+        <div class="mb-5 flex items-center justify-between gap-4">
+            <h2 id="profile-edit-title" class="text-xl font-semibold">ユーザー情報編集</h2>
+            <form method="dialog">
+                <x-ui.button type="submit" variant="secondary" class="size-11"
+                    aria-label="編集画面を閉じる">×</x-ui.button>
             </form>
-        </dialog>
-    </main>
+        </div>
+
+        <form method="POST" action="{{ route('profile.update') }}" class="space-y-4">
+            @csrf
+            @method('PATCH')
+
+            @foreach ($fields as $name => $field)
+                <x-ui.input :label="$field['label']" :id="$name" :name="$name"
+                    :type="$field['type']" :maxlength="$field['length']"
+                    :autocomplete="$field['autocomplete']" :value="old($name, $user->{$name})"
+                    :error="$errors->getBag('profile')->first($name)"
+                    :required="in_array($name, ['full_name', 'email'], true)" />
+            @endforeach
+
+            <fieldset class="space-y-3 border-t border-stone-200 pt-4">
+                <legend class="pr-3 font-semibold">パスワード変更</legend>
+                <p class="text-sm text-stone-600">{{ \App\Rules\NewPassword::GUIDANCE }}</p>
+                <p class="text-sm text-stone-600">パスワードを変更するときだけ入力してください。</p>
+                @foreach ($passwordFields as $name => $label)
+                    <x-ui.input :label="$label" :id="$name" :name="$name" type="password"
+                        :autocomplete="$name === 'current_password' ? 'current-password' : 'new-password'"
+                        :error="$errors->getBag('profile')->first($name)" />
+                @endforeach
+            </fieldset>
+
+            <div class="flex justify-end border-t border-stone-200 pt-4">
+                <x-ui.button type="submit" class="w-full sm:w-auto">完了</x-ui.button>
+            </div>
+        </form>
+    </x-ui.dialog>
 
     @push('scripts')
         <script>
@@ -88,4 +83,4 @@
             }
         </script>
     @endpush
-</x-layouts.app>
+</x-layouts.page>

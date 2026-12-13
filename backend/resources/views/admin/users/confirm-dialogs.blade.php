@@ -3,12 +3,8 @@
     data-confirm="user-delete" または "user-password-reset" を付けたボタンで開き、
     ボタンの data-action（送信先URL）と data-name（氏名）をポップアップに反映する。
 --}}
-@php
-    $dialogClass = 'm-auto w-[calc(100%_-_2rem)] max-w-lg rounded-md border border-stone-300 bg-white p-5 text-stone-900 backdrop:bg-stone-900/40 sm:p-6';
-@endphp
-
 {{-- ユーザー情報削除 --}}
-<dialog id="user-delete" aria-labelledby="user-delete-title" class="{{ $dialogClass }}">
+<x-ui.dialog id="user-delete" aria-labelledby="user-delete-title" width="max-w-lg">
     <div class="mb-4 flex items-center justify-between gap-4">
         <h2 id="user-delete-title" class="text-xl font-semibold">ユーザー情報削除</h2>
         <form method="dialog">
@@ -29,10 +25,10 @@
         <x-ui.button variant="secondary" data-confirm-cancel>キャンセル</x-ui.button>
         <x-ui.button type="submit" variant="danger">削除</x-ui.button>
     </form>
-</dialog>
+</x-ui.dialog>
 
 {{-- パスワードリセット --}}
-<dialog id="user-password-reset" aria-labelledby="user-password-reset-title" class="{{ $dialogClass }}">
+<x-ui.dialog id="user-password-reset" aria-labelledby="user-password-reset-title" width="max-w-lg">
     <div class="mb-4 flex items-center justify-between gap-4">
         <h2 id="user-password-reset-title" class="text-xl font-semibold">パスワードリセット</h2>
         <form method="dialog">
@@ -42,7 +38,13 @@
 
     {{-- パスワードリセット案内 --}}
     <div class="space-y-2 text-sm leading-relaxed">
-        <p class="text-base"><span data-confirm-name class="font-semibold"></span>さんのメールアドレスへ、パスワード再設定用のメールを送信します。</p>
+        <p class="text-base"><span data-confirm-name class="font-semibold"></span>さんの
+            @if (\App\Services\MailPreview::enabled())
+                パスワード再設定メールとリンクを画面に表示します。
+            @else
+                メールアドレスへ、パスワード再設定用のメールを送信します。
+            @endif
+        </p>
         <p class="text-stone-600">本人がメールのリンクから新しいパスワードを設定します。リンクは一度だけ使えます。再発行すると以前のリンクは無効になります。</p>
     </div>
 
@@ -51,7 +53,7 @@
         <x-ui.button variant="secondary" data-confirm-cancel>キャンセル</x-ui.button>
         <x-ui.button type="submit">パスワードリセット</x-ui.button>
     </form>
-</dialog>
+</x-ui.dialog>
 
 @push('scripts')
     <script>

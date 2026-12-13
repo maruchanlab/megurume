@@ -21,7 +21,7 @@ class PasswordResetService
      * 管理者側で操作権限を確認した後、DBトランザクションの外で呼び出す。
      * 送信成功・送信間隔・対象外はLaravelのPassword定数で返す。
      */
-    public function sendLink(User $employee): string
+    public function sendLink(User $employee, ?MailPreview $preview = null): string
     {
         $issued = DB::transaction(function () use ($employee): array|string {
             $user = User::query()->whereKey($employee->getKey())->where('role', 'employee')->lockForUpdate()->first();
@@ -48,7 +48,7 @@ class PasswordResetService
 
         try {
             $mailer = config('mail.default');
-            if (in_array(config("mail.mailers.{$mailer}.transport"), ['log', 'failover'], true)) {
+            if ($preview === null && in_array(config("mail.mailers.{$mailer}.transport"), ['log', 'failover'], true)) {
                 throw new RuntimeException('再設定メールには、本文をログに保存しないメール設定が必要です。');
             }
 
@@ -62,6 +62,7 @@ class PasswordResetService
                 "以下のリンクから、新しいパスワードを設定してください。\nリンクは一度だけ使えます。再発行すると以前のリンクは無効になります。",
                 actionUrl: $url,
                 view: 'emails.password-reset',
+                preview: $preview,
             );
         } catch (Throwable $exception) {
             // 失敗した送信で発行したトークンだけを消す。後から発行したものは残す。

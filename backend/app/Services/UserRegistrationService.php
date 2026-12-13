@@ -24,17 +24,17 @@ class UserRegistrationService
      *
      * @throws RegistrationMailException
      */
-    public function register(array $attributes): User
+    public function register(array $attributes, ?MailPreview $preview = null): User
     {
         // 初期パスワードを本文に含むため、本文をログに保存するメール設定では送らない。
         $mailer = config('mail.default');
-        if (in_array(config("mail.mailers.{$mailer}.transport"), ['log', 'failover'], true)) {
+        if ($preview === null && in_array(config("mail.mailers.{$mailer}.transport"), ['log', 'failover'], true)) {
             throw new RegistrationMailException('初期パスワードのメールには、本文をログに保存しないメール設定が必要です。');
         }
 
         $password = Str::password(self::INITIAL_PASSWORD_LENGTH);
 
-        return DB::transaction(function () use ($attributes, $password): User {
+        return DB::transaction(function () use ($attributes, $password, $preview): User {
             $user = new User([
                 'full_name' => $attributes['full_name'],
                 'employee_id' => $attributes['employee_id'],
@@ -47,13 +47,13 @@ class UserRegistrationService
             $user->is_initial_setup_completed = false;
             $user->save();
 
-            $this->sendInitialPassword($user, $password);
+            $this->sendInitialPassword($user, $password, $preview);
 
             return $user;
         });
     }
 
-    private function sendInitialPassword(User $user, #[SensitiveParameter] string $password): void
+    private function sendInitialPassword(User $user, #[SensitiveParameter] string $password, ?MailPreview $preview): void
     {
         $subject = 'メグルメのアカウント登録のお知らせ';
 
@@ -73,7 +73,7 @@ class UserRegistrationService
         ])->render();
 
         try {
-            $this->mailSender->sendHtml($user->email, $subject, $html);
+            $this->mailSender->sendHtml($user->email, $subject, $html, $preview);
         } catch (Throwable $exception) {
             throw new RegistrationMailException('初期パスワードのメールを送信できませんでした。', previous: $exception);
         }

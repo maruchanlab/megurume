@@ -8,6 +8,8 @@ if [ ! -f vendor/autoload.php ]; then
   exit 1
 fi
 
+bash /workspace/.devcontainer/build-assets.sh
+
 pid_file=/tmp/megurume-api.pid
 if [ -f "$pid_file" ] && kill -0 "$(cat "$pid_file")" 2>/dev/null; then
   exit 0

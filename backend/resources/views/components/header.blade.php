@@ -15,7 +15,7 @@
 @endphp
 
 <header class="border-b border-stone-200 bg-white">
-    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 sm:px-6 lg:px-8">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 sm:px-6">
         <a class="inline-flex min-h-11 items-center gap-2 rounded-md font-semibold text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
             href="{{ route('home') }}" aria-label="メグルメのホーム">
             <span class="grid size-9 shrink-0 place-items-center rounded-md border border-stone-300 bg-stone-50" aria-hidden="true">

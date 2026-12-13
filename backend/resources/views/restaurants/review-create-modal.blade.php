@@ -1,7 +1,6 @@
-<dialog id="review-create-modal"
+<x-ui.dialog id="review-create-modal"
     aria-labelledby="review-create-title"
-    @if ($errors->getBag('reviewCreate')->any()) data-reopen @endif
-    class="m-auto w-[90%] max-w-lg rounded-md border border-stone-300 bg-white p-6 backdrop:bg-stone-900/40">
+    :data-reopen="($errors->getBag('reviewCreate')->any()) ? '' : null" width="max-w-lg">
 
     <div class="flex items-center justify-between mb-5">
 
@@ -93,7 +92,7 @@
 
     </form>
 
-</dialog>
+</x-ui.dialog>
 
 @push('scripts')
     <script>

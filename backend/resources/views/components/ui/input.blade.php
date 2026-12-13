@@ -10,7 +10,9 @@
 @endphp
 
 <div class="min-w-0 space-y-1.5">
-    <label for="{{ $id }}" class="block text-sm font-semibold text-stone-800">{{ $label }}</label>
+    <label for="{{ $id }}" class="block text-sm font-semibold text-stone-800">
+        {{ $label }}@if ($attributes->has('required')) <span class="text-red-800" aria-hidden="true">*</span>@endif
+    </label>
     <input {{ $attributes->class($classes) }}
         @if ($error) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif>
     @if ($error)

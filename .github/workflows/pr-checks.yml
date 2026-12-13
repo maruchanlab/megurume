@@ -31,6 +31,11 @@ jobs:
           cp backend/.env.example backend/.env
           docker run --rm -v "$PWD:/workspace" -w /workspace/backend \
             megurume-pr-tests composer install --no-interaction --prefer-dist --no-progress
+      - name: Build the frontend assets
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -e npm_config_cache=/tmp/npm-cache \
+            -v "$PWD:/workspace" -w /workspace/backend node:22-bookworm-slim \
+            bash /workspace/.devcontainer/build-assets.sh
       - name: Check the changed PHP files with Pint
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}

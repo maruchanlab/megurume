@@ -1,6 +1,6 @@
 function showRestaurantPhotoError(message = '') {
     const photoModal = document.getElementById('photoModal');
-    const id = photoModal && !photoModal.hidden ? 'restaurant-photo-modal-error' : 'restaurant-photo-error';
+    const id = photoModal?.open ? 'restaurant-photo-modal-error' : 'restaurant-photo-error';
     for (const error of document.querySelectorAll('[data-restaurant-photo-error]')) {
         error.textContent = error.id === id ? message : '';
         error.hidden = error.textContent === '';
@@ -9,7 +9,7 @@ function showRestaurantPhotoError(message = '') {
 
 function showRestaurantPhotoStatus(message = '') {
     const photoModal = document.getElementById('photoModal');
-    const id = photoModal && !photoModal.hidden ? 'restaurant-photo-modal-status' : 'restaurant-photo-status';
+    const id = photoModal?.open ? 'restaurant-photo-modal-status' : 'restaurant-photo-status';
     for (const status of document.querySelectorAll('[data-restaurant-photo-status]')) {
         status.textContent = status.id === id ? message : '';
         status.hidden = status.textContent === '';

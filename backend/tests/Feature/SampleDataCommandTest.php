@@ -8,6 +8,7 @@ use Database\Seeders\EmployeeSampleSeeder;
 use Database\Seeders\SystemTestSeeder;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
@@ -23,6 +24,7 @@ class SampleDataCommandTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->withoutVite();
         Storage::fake('public');
         Storage::fake('local');
 
@@ -125,7 +127,7 @@ class SampleDataCommandTest extends TestCase
         $this->assertTrue(Hash::check('Test-login-01!', $employee->password));
 
         $restaurant = DB::table('restaurants')->where('name', 'ちゃんちゃんこ')->first();
-        $this->assertSame('月曜日', $restaurant->closed_days);
+        $this->assertSame('月', $restaurant->closed_days);
         $this->assertSame('2026-05-09 00:00:00', $restaurant->updated_at);
         $this->assertSame(2000, $restaurant->price_max);
         $this->assertSame(0, (int) $restaurant->is_healthy_lunch_eligible);
@@ -158,6 +160,29 @@ class SampleDataCommandTest extends TestCase
         $this->assertSame('変更した管理者', $admin->fresh()->full_name);
         $this->assertTrue(Hash::check('changed-password', $admin->fresh()->password));
         $this->assertCount(1, Storage::disk('public')->directories('sample-data'));
+    }
+
+    public function test_new_store_precedes_seeded_stores_and_seed_uses_single_character_holidays(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-11 09:00:00'));
+        $this->artisan('sample:setup', ['--pattern' => 'system-test'])->assertSuccessful();
+
+        $seeded = DB::table('restaurants')->get();
+        foreach ($seeded as $restaurant) {
+            $this->assertContains($restaurant->closed_days, ['月', '火', '水', '木', '金', '土', '日']);
+            $this->assertLessThan(now()->toDateTimeString(), $restaurant->created_at);
+            $this->assertLessThan(now()->toDateTimeString(), $restaurant->updated_at);
+        }
+
+        $employee = User::where('employee_id', 'shain3')->firstOrFail();
+        $this->actingAs($employee)->post(route('restaurants.store'), [
+            'name' => '新しく登録した店舗',
+            'address' => '福岡市東区',
+            'genre_id_1' => DB::table('genres')->first()->id,
+        ])->assertRedirect(route('home'));
+
+        $this->get(route('home'))->assertOk()
+            ->assertViewHas('restaurants', fn ($page) => $page->first()->name === '新しく登録した店舗');
     }
 
     public function test_system_test_start_has_accounts_and_genres_but_no_registered_restaurants(): void
