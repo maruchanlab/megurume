@@ -2,7 +2,7 @@
 
 Laravel 12（Blade）とMySQLを使う開発環境です。**GitHub Desktopでクローンし、VS Codeで「Reopen in Container」を選ぶと環境を自動準備して開きます。ターミナルでの初期設定は基本的に不要です。**
 
-現在は**テスト・開発環境の準備段階**です。Docker、DB構造、サンプルデータ、投入・リセット用コマンド、開発ドキュメントを整備しています。業務画面・Controller・認証フロー・ユーザーの削除制御・領収書承認などの本番機能は未実装です。
+[メグルメ 操作マニュアル](docs/operation-manual.md) に、社員・管理者それぞれの操作手順と、サンプルデータで確認する方法をまとめています。
 
 作業を始める前に、次の資料を確認してください。
 
@@ -25,7 +25,7 @@ Docker Desktopを起動しておきます。
 2. **File → Clone repository...** を選び、URLに次を入力してCloneします。
 
    ```text
-   https://github.com/maruchandev/megurume.git
+   https://github.com/maruchanlab/megurume.git
    ```
 
 3. GitHub Desktopの **Open in Visual Studio Code** を押します。
