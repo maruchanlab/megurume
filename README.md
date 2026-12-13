@@ -2,7 +2,9 @@
 
 Laravel 12（Blade）とMySQLを使う開発環境です。**GitHub Desktopでクローンし、VS Codeで「Reopen in Container」を選ぶと環境を自動準備して開きます。ターミナルでの初期設定は基本的に不要です。**
 
-[メグルメ 操作マニュアル](docs/operation-manual.md) に、社員・管理者それぞれの操作手順と、サンプルデータで確認する方法をまとめています。
+- [操作マニュアル（概要）](docs/operation-manual.md)・[概要PDF](docs/manual/メグルメ_操作マニュアル.pdf)
+- [画面付き操作説明書](docs/manual/メグルメ_操作説明書.md)・[納品用PDF](docs/manual/メグルメ_操作説明書.pdf)
+- ブラウザーで閲覧する場合は、`docs/manual` フォルダーを取得して `メグルメ_操作説明書.html` を開きます。
 
 作業を始める前に、次の資料を確認してください。
 

@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>グルメ情報Webシステム「メグルメ」操作説明書</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 16mm 14mm 17mm 14mm;
+    @top-right {
+      content: "グルメ情報Webシステム「メグルメ」操作説明書";
+      font-family: "Yu Gothic UI", "Yu Gothic", "Meiryo", sans-serif;
+      font-size: 7.5pt;
+      color: #71717a;
+      border-bottom: 0.5pt solid #e4e4e7;
+      padding-bottom: 2mm;
+      margin-bottom: 3mm;
+    }
+    @bottom-center {
+      content: "— " counter(page) " —";
+      font-family: "Yu Gothic UI", "Meiryo", sans-serif;
+      font-size: 8.5pt;
+      color: #52525b;
+    }
+  }
+  @page :first {
+    margin: 22mm 20mm 20mm 20mm;
+    @top-right { content: none; }
+    @bottom-center { content: none; }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Yu Gothic UI", "Yu Gothic", "Meiryo", sans-serif;
+    font-size: 9.4pt;
+    line-height: 1.6;
+    color: #18181b;
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+  }
+
+  /* Cover Page */
+  .cover-page {
+    height: 252mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    page-break-after: always;
+    break-after: page;
+  }
+  .cover-org {
+    font-size: 10pt;
+    letter-spacing: 0.12em;
+    color: #52525b;
+    margin-bottom: 6px;
+  }
+  .cover-rule {
+    height: 2px;
+    background: #18181b;
+    width: 100%;
+  }
+  .cover-center {
+    padding: 28mm 0 18mm 0;
+  }
+  .cover-kicker {
+    font-size: 12pt;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    color: #52525b;
+    margin-bottom: 10px;
+  }
+  .cover-title {
+    font-size: 34pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #111827;
+    margin: 0 0 14px 0;
+    line-height: 1.2;
+  }
+  .cover-sub {
+    font-size: 12pt;
+    color: #3f3f46;
+    margin: 0;
+    padding-left: 12px;
+    border-left: 2.5px solid #18181b;
+  }
+  .meta-table {
+    width: 68%;
+    margin: 0 0 0 auto;
+    border-collapse: collapse;
+    font-size: 9pt;
+  }
+  .meta-table th {
+    width: 34%;
+    background: #f4f4f5;
+    color: #27272a;
+    font-weight: 600;
+    padding: 6px 10px;
+    border: 0.75pt solid #d4d4d8;
+    text-align: left;
+  }
+  .meta-table td {
+    background: #ffffff;
+    color: #18181b;
+    padding: 6px 10px;
+    border: 0.75pt solid #d4d4d8;
+  }
+
+  /* TOC Page */
+  .toc-page {
+    page-break-after: always;
+    break-after: page;
+  }
+  h2.toc-title {
+    font-size: 15pt;
+    font-weight: 700;
+    color: #111827;
+    border-bottom: 1.5pt solid #18181b;
+    padding-bottom: 6px;
+    margin: 0 0 14px 0;
+    letter-spacing: 0.1em;
+  }
+  .toc-list ul {
+    list-style: none;
+    padding-left: 0;
+    margin: 0;
+  }
+  .toc-list > ul > li {
+    font-weight: 700;
+    font-size: 10pt;
+    margin-top: 10px;
+    padding-bottom: 3px;
+    border-bottom: 0.5pt solid #e4e4e7;
+    color: #111827;
+  }
+  .toc-list li.sub-item {
+    font-weight: 400;
+    font-size: 9.2pt;
+    margin: 3.5px 0 3.5px 18px;
+    padding-bottom: 0;
+    border-bottom: none;
+    color: #3f3f46;
+  }
+  .toc-list a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* Editorial Headings */
+  .page-break {
+    page-break-before: always;
+    break-before: page;
+  }
+  .keep {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .chapter-head {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .chapter-header {
+    margin: 0 0 10px 0;
+    padding-bottom: 6px;
+    border-bottom: 1.8pt solid #18181b;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+  .chapter-kicker {
+    font-size: 8.5pt;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: #71717a;
+    margin-bottom: 2px;
+  }
+  .chapter-header h2 {
+    font-size: 15pt;
+    font-weight: 700;
+    color: #111827;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+  }
+  h3 {
+    font-size: 11.2pt;
+    font-weight: 700;
+    color: #111827;
+    border-bottom: 0.75pt solid #a1a1aa;
+    padding-bottom: 3px;
+    margin: 12px 0 7px 0;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+  .page-break h3 { margin-top: 0; }
+  .sec-num {
+    display: inline-block;
+    font-family: "Segoe UI", "Yu Gothic UI", sans-serif;
+    font-size: 9.5pt;
+    font-weight: 700;
+    color: #ffffff;
+    background: #27272a;
+    padding: 0 6px;
+    margin-right: 7px;
+    border-radius: 2px;
+    vertical-align: 0.5px;
+  }
+  h4 {
+    font-size: 9.6pt;
+    font-weight: 700;
+    color: #27272a;
+    margin: 9px 0 4px 0;
+    padding-left: 7px;
+    border-left: 2pt solid #52525b;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+
+  p { margin: 4px 0 6px 0; }
+  ul, ol { margin: 3px 0 7px 0; padding-left: 20px; }
+  li { margin: 2px 0; }
+  li.sub-item { margin-left: 14px; list-style-type: circle; }
+  .sub-li { margin: 1.5px 0 3px 8px; font-size: 8.9pt; color: #3f3f46; }
+  hr { border: none; border-top: 0.5pt solid #d4d4d8; margin: 10px 0; }
+  a { color: #18181b; text-decoration: underline; text-underline-offset: 2px; }
+
+  /* Subtle inline code (no bright red pills) */
+  code {
+    font-family: "Yu Gothic UI", "Meiryo", sans-serif;
+    font-size: 8.8pt;
+    background: #f4f4f5;
+    border: 0.5pt solid #d4d4d8;
+    border-radius: 2px;
+    padding: 0 4px;
+    color: #18181b;
+  }
+
+  /* Clean Business Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 4px 0 8px 0;
+    font-size: 8.0pt;
+    page-break-inside: auto;
+  }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; break-inside: avoid; }
+  th {
+    background: #f4f4f5;
+    color: #18181b;
+    font-weight: 700;
+    padding: 3.5px 6px;
+    border-top: 1.2pt solid #18181b;
+    border-bottom: 0.9pt solid #52525b;
+    border-left: 0.5pt solid #d4d4d8;
+    border-right: 0.5pt solid #d4d4d8;
+    text-align: left;
+  }
+  td {
+    padding: 2.0px 6px;
+    border: 0.5pt solid #d4d4d8;
+    vertical-align: top;
+    line-height: 1.35;
+  }
+
+  /* Restrained Callout Box (no yellow fill) */
+  aside.callout {
+    margin: 7px 0 9px 0;
+    padding: 7px 11px;
+    background: #fafafa;
+    border: 0.6pt solid #d4d4d8;
+    border-left: 2.5pt solid #27272a;
+    font-size: 8.8pt;
+    color: #27272a;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .callout-title {
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 3px;
+    font-size: 8.9pt;
+  }
+  aside.callout p { margin: 2px 0; }
+  .bq-item { margin: 1.5px 0 1.5px 2px; }
+
+  /* Clean Bordered Figures with Numbered Captions */
+  figure.shot {
+    margin: 7px auto 9px auto;
+    padding: 0;
+    text-align: center;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  figure.shot.compact-shot {
+    max-width: 76%;
+  }
+  figure.shot img {
+    max-width: 100%;
+    max-height: 69mm;
+    width: auto;
+    height: auto;
+    border: 0.6pt solid #a1a1aa;
+    display: block;
+    margin: 0 auto;
+  }
+  figure.shot figcaption {
+    margin-top: 4px;
+    font-size: 8.1pt;
+    color: #52525b;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+
+  /* Monochrome Technical Diagram */
+  .flow-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 6px 0 8px 0;
+  }
+  .flow-card {
+    border: 0.6pt solid #a1a1aa;
+    padding: 8px 11px;
+    background: #ffffff;
+  }
+  .flow-title {
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 5px;
+    font-size: 8.8pt;
+    padding-bottom: 3px;
+    border-bottom: 0.5pt solid #e4e4e7;
+  }
+  .flow-steps { margin-bottom: 5px; font-size: 8.3pt; }
+  .flow-branches { font-size: 8.1pt; line-height: 1.85; padding-left: 6px; color: #3f3f46; }
+  .arrow { color: #71717a; margin: 0 2px; }
+  .note { font-size: 7.8pt; color: #71717a; margin-left: 2px; }
+  .node {
+    display: inline-block;
+    padding: 0.5px 6px;
+    border: 0.6pt solid #71717a;
+    background: #ffffff;
+    font-weight: 500;
+    color: #18181b;
+  }
+  .node.solid {
+    background: #27272a;
+    border-color: #27272a;
+    color: #ffffff;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<section class="cover-page">
+  <div class="cover-top">
+    <div class="cover-org">グルメ情報Webシステム</div>
+    <div class="cover-rule"></div>
+  </div>
+  <div class="cover-center">
+    <div class="cover-kicker">操作説明書</div>
+    <h1 class="cover-title">メグルメ</h1>
+    <p class="cover-sub">社員・システム管理者向け ユーザーマニュアル</p>
+  </div>
+  <div class="cover-bottom">
+    <table class="meta-table">
+      <tbody>
+        <tr><th>案件名称</th><td>グルメ情報Webシステム</td></tr>
+        <tr><th>システム名称</th><td>メグルメ</td></tr>
+        <tr><th>対象利用者</th><td>社員（一般ユーザー）／ システム管理者</td></tr>
+        <tr><th>版数</th><td>第 2.0 版（全画面・全手順完全版）</td></tr>
+        <tr><th>作成日</th><td>2026年12月11日</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="toc-page">
+<h2 id="目次" class="toc-title">目次</h2>
+<div class="toc-list"><ul><li><a href="#第1章-はじめにシステム概要共通操作">第1章 はじめに（システム概要・共通操作）</a></li><li class="sub-item"><a href="#11-本システムについて">1.1 本システムについて</a></li><li class="sub-item"><a href="#12-ログインとログアウト">1.2 ログインとログアウト</a></li><li class="sub-item"><a href="#13-初回ログイン時のユーザー登録社員のみ">1.3 初回ログイン時のユーザー登録（社員のみ）</a></li><li class="sub-item"><a href="#14-パスワードを忘れた場合パスワード再設定">1.4 パスワードを忘れた場合（パスワード再設定）</a></li><li><a href="#第2章-社員向け操作ガイド">第2章 社員向け操作ガイド</a></li><li class="sub-item"><a href="#21-ホーム画面の見方と店舗検索絞り込み">2.1 ホーム画面の見方と店舗検索・絞り込み</a></li><li class="sub-item"><a href="#22-店舗詳細の確認とお気に入り機能">2.2 店舗詳細の確認とお気に入り機能</a></li><li class="sub-item"><a href="#23-店舗情報の登録編集削除">2.3 店舗情報の登録・編集・削除</a></li><li class="sub-item"><a href="#24-口コミの投稿編集削除">2.4 口コミの投稿・編集・削除</a></li><li class="sub-item"><a href="#25-健康ランチ手当の領収書提出と確認">2.5 健康ランチ手当の領収書提出と確認</a></li><li class="sub-item"><a href="#26-マイページとユーザー情報パスワード変更">2.6 マイページとユーザー情報・パスワード変更</a></li><li><a href="#第3章-システム管理者向け操作ガイド">第3章 システム管理者向け操作ガイド</a></li><li class="sub-item"><a href="#31-管理者ホームとヘッダーメニュー">3.1 管理者ホームとヘッダーメニュー</a></li><li class="sub-item"><a href="#32-店舗情報の管理健康ランチ手当対象の設定口コミ削除">3.2 店舗情報の管理・健康ランチ手当対象の設定・口コミ削除</a></li><li class="sub-item"><a href="#33-領収書の確認と承認却下">3.3 領収書の確認と承認・却下</a></li><li class="sub-item"><a href="#34-ユーザー一覧の検索並び替え">3.4 ユーザー一覧の検索・並び替え</a></li><li class="sub-item"><a href="#35-新規アカウントの作成と初期パスワードの案内">3.5 新規アカウントの作成と初期パスワードの案内</a></li><li class="sub-item"><a href="#36-ユーザー情報の参照と編集">3.6 ユーザー情報の参照と編集</a></li><li class="sub-item"><a href="#37-パスワードリセット再設定リンクの発行">3.7 パスワードリセット（再設定リンクの発行）</a></li><li class="sub-item"><a href="#38-ユーザーの削除と削除済みユーザーの確認">3.8 ユーザーの削除と削除済みユーザーの確認</a></li><li><a href="#第4章-付録よくある質問トラブルシューティング">第4章 付録（よくある質問・トラブルシューティング）</a></li><li class="sub-item"><a href="#41-ログインできないアカウントがロックされた場合">4.1 ログインできない・アカウントがロックされた場合</a></li><li class="sub-item"><a href="#42-写真アップロードの仕様と自動圧縮">4.2 写真アップロードの仕様と自動圧縮</a></li><li class="sub-item"><a href="#43-主なエラーメッセージ一覧と対処方法">4.3 主なエラーメッセージ一覧と対処方法</a></li></ul></div>
+</section>
+<div class="chapter-head page-break">
+<div class="chapter-header"><div class="chapter-kicker">第1章</div><h2 id="第1章-はじめにシステム概要共通操作">はじめに（システム概要・共通操作）</h2></div>
+<h3 id="1.1-本システムについて"><span class="sec-num">1.1</span>本システムについて</h3>
+<p><strong>「メグルメ」</strong> は、社内でランチに利用できる飲食店情報の共有・検索・口コミ投稿と、<strong>健康ランチ手当の領収書提出・承認</strong>をまとめて行えるグルメ情報Webシステムです。</p>
+</div>
+<div class="sub-block keep">
+<h4 id="利用者区分ごとの利用可能機能一覧">利用者区分ごとの利用可能機能一覧</h4>
+</div>
+<table><thead><tr><th>機能カテゴリ</th><th>機能</th><th>社員</th><th>システム管理者</th></tr></thead><tbody><tr><td>認証</td><td>ログイン／ログアウト</td><td>○</td><td>○</td></tr><tr><td>認証</td><td>初回ユーザー登録・パスワード再設定</td><td>○</td><td>－</td></tr><tr><td>店舗</td><td>店舗一覧参照・検索・絞り込み・並び替え・詳細閲覧</td><td>○</td><td>○</td></tr><tr><td>店舗</td><td>店舗の新規登録</td><td>○</td><td>－</td></tr><tr><td>店舗</td><td>店舗の編集・削除</td><td>本人登録分のみ</td><td>全店舗</td></tr><tr><td>店舗</td><td>健康ランチ手当対象の設定（対象／対象外）</td><td>－</td><td>○</td></tr><tr><td>店舗</td><td>お気に入り登録／解除・お気に入り絞り込み</td><td>○</td><td>－</td></tr><tr><td>口コミ</td><td>口コミ閲覧</td><td>○</td><td>○</td></tr><tr><td>口コミ</td><td>口コミ投稿・編集</td><td>○（1店舗1件）</td><td>－</td></tr><tr><td>口コミ</td><td>口コミ削除</td><td>本人投稿分のみ</td><td>全口コミ</td></tr><tr><td>領収書</td><td>領収書提出・自分の提出一覧確認</td><td>○</td><td>－</td></tr><tr><td>領収書</td><td>全社員の領収書確認・承認・却下</td><td>－</td><td>○</td></tr><tr><td>ユーザー</td><td>マイページ閲覧・本人情報／パスワード変更</td><td>○</td><td>－</td></tr><tr><td>ユーザー</td><td>ユーザー一覧・新規作成・参照・編集・PWリセット・削除</td><td>－</td><td>○</td></tr></tbody></table>
+<div class="sub-block keep">
+<h4 id="画面構成マップ">画面構成マップ</h4>
+
+<div class="flow-grid keep">
+  <div class="flow-card">
+    <div class="flow-title">社員（一般ユーザー）の画面構成</div>
+    <div class="flow-steps">
+      <span class="node solid">ログイン</span>
+      <span class="arrow">→</span>
+      <span class="node">初回ユーザー登録</span><span class="note">（初回のみ）</span>
+      <span class="arrow">→</span>
+      <span class="node solid">社員ホーム</span>
+    </div>
+    <div class="flow-branches">
+      <div>├ <span class="node">店舗情報詳細</span> <span class="arrow">→</span> <span class="node">店舗編集・削除</span> / <span class="node">口コミ登録・編集・削除</span> / <span class="node">領収書提出</span></div>
+      <div>├ <span class="node">店舗情報登録</span> <span class="arrow">→</span> <span class="node">登録確認</span></div>
+      <div>├ <span class="node">領収書提出一覧</span> <span class="arrow">→</span> <span class="node">新規提出</span> / <span class="node">提出領収書確認</span></div>
+      <div>└ <span class="node">マイページ</span> <span class="arrow">→</span> <span class="node">ユーザー情報・パスワード編集</span></div>
+    </div>
+  </div>
+  <div class="flow-card">
+    <div class="flow-title">システム管理者の画面構成</div>
+    <div class="flow-steps">
+      <span class="node solid">ログイン</span>
+      <span class="arrow">→</span>
+      <span class="node solid">管理者ホーム</span>
+    </div>
+    <div class="flow-branches">
+      <div>├ <span class="node">店舗情報詳細</span> <span class="arrow">→</span> <span class="node">口コミ削除</span> / <span class="node">店舗編集・削除・健康ランチ対象設定</span></div>
+      <div>├ <span class="node">領収書提出一覧（管理者）</span> <span class="arrow">→</span> <span class="node">領収書確認</span> <span class="arrow">→</span> <span class="node">承認確認</span> / <span class="node">却下確認</span></div>
+      <div>└ <span class="node">ユーザー一覧</span> <span class="arrow">→</span> <span class="node">登録</span> / <span class="node">参照</span> / <span class="node">編集</span> / <span class="node">PWリセット</span> / <span class="node">削除</span></div>
+    </div>
+  </div>
+</div>
+
+</div>
+<div class="sec-lead keep page-break">
+<h3 id="1.2-ログインとログアウト"><span class="sec-num">1.2</span>ログインとログアウト</h3>
+<p>ログインしていない状態でメグルメのページを開くと、自動的にログイン画面が表示されます。</p>
+<figure class="shot compact-shot"><img style="max-height:46mm" src="./images/01_login.png" alt="ログイン画面"><figcaption>図 1-1　ログイン画面</figcaption></figure>
+</div>
+<div class="sub-block keep">
+<h4 id="ログイン手順">ログイン手順</h4>
+<ol><li><strong>社員ID</strong> を入力します。</li><li><strong>パスワード</strong> を入力します（入力した文字は第三者に見えないよう「●」で表示されます）。</li><li><strong>「ログイン」</strong> ボタンをクリックします。</li><div class="sub-li">－ <strong>通常社員（初回登録済み）</strong>：社員ホーム画面が開きます。</div><div class="sub-li">－ <strong>初めてログインする社員</strong>：初回ユーザー登録画面が開きます（<a href="#13-初回ログイン時のユーザー登録社員のみ">1.3</a> 参照）。</div><div class="sub-li">－ <strong>システム管理者</strong>：管理者ホーム画面が開きます。</div></ol>
+</div>
+<div class="sub-block keep">
+<h4 id="ログインに失敗した場合">ログインに失敗した場合</h4>
+<p>社員IDまたはパスワードが誤っている場合は、赤字で <strong>「社員IDかパスワードが違います」</strong> と表示されます。</p>
+<figure class="shot"><img src="./images/02_login_error.png" alt="ログインエラー表示"><figcaption>図 1-2　ログインエラー表示</figcaption></figure>
+</div>
+<div class="keep"><aside class="callout"><div class="callout-title">注意（アカウントロック）</div><p>パスワードの入力を <strong>5回連続で間違える</strong> と、不正アクセス防止のためアカウントがロックされます。ロックされた場合はシステム管理者へ連絡してください（<a href="#41-ログインできないアカウントがロックされた場合">4.1</a> 参照）。</p></aside></div>
+<div class="sub-block keep">
+<h4 id="ログアウト手順">ログアウト手順</h4>
+<ol><li>画面右上のメニューにある <strong>「ログアウト」</strong> ボタンをクリックします。</li><li>ログイン画面へ戻り、ログアウトが完了します。</li><div class="sub-li">－ ログアウト後は、ブラウザの「戻る」ボタンやページアドレスの直接入力でも会員向け画面は表示されません。共有パソコンをお使いの際は、利用後に必ずログアウトしてください。</div></ol>
+</div>
+<div class="sec-lead keep page-break">
+<h3 id="1.3-初回ログイン時のユーザー登録社員のみ"><span class="sec-num">1.3</span>初回ログイン時のユーザー登録（社員のみ）</h3>
+<p>システム管理者にアカウントを作成してもらった後、<strong>初めてログインするとき</strong>は自動的に「初回ユーザー登録」画面が表示されます。管理者が案内した社員IDと初期パスワードでログインしてください。</p>
+<figure class="shot"><img src="./images/03_initial_setup.png" alt="初回ユーザー登録画面"><figcaption>図 1-3　初回ユーザー登録画面</figcaption></figure>
+</div>
+<div class="sub-block keep">
+<h4 id="登録手順">登録手順</h4>
+<ol><li>画面上部に表示されている <strong>氏名・社員ID・メールアドレス</strong>（管理者が事前登録した内容のため変更不可）に誤りがないか確認します。</li><li>以下の必須項目（<code>*</code> マーク付き）をすべて入力します。</li><div class="sub-li">－ <strong>フリガナ</strong>（例：<code>ヤマダタロウ</code>）</div><div class="sub-li">－ <strong>電話番号</strong>（例：<code>090-1234-5678</code>）</div><div class="sub-li">－ <strong>ユーザー名</strong>（口コミを投稿したときに表示されるニックネーム）</div><div class="sub-li">－ <strong>パスワード</strong> および <strong>パスワード（確認用）</strong>（同じものを2回入力）</div><li>画面右下の <strong>「登録」</strong> ボタンをクリックします。登録が完了すると社員ホーム画面へ移動し、次回からはログイン後すぐにホーム画面が開きます。</li></ol>
+</div>
+<div class="sub-block keep">
+<h4 id="パスワードの決め方ルール">パスワードの決め方（ルール）</h4>
+<p>パスワードは以下の条件をすべて満たす必要があります。</p>
+<ul><li><strong>8文字以上</strong> であること</li><li><strong>半角英字</strong>（<code>a〜z</code>, <code>A〜Z</code>）・<strong>半角数字</strong>（<code>0〜9</code>）・<strong>半角記号</strong>（<code>!</code>, <code>@</code>, <code>#</code>, <code>-</code>, <code>_</code> など）を <strong>それぞれ1文字以上</strong> 含むこと</li><li><strong>半角72文字（全角文字を含む場合は72バイト）以内</strong> であること</li></ul>
+</div>
+<div class="keep"><aside class="callout"><div class="callout-title">注意</div><div class="bq-item">・初回ユーザー登録を完了するまでは、ホーム画面やマイページなどの機能は利用できません。</div><div class="bq-item">・入力の途中でブラウザを閉じた場合、入力途中の内容は保存されず、次回ログイン時に再度この画面が表示されます。</div></aside></div>
+<div class="sec-lead keep page-break">
+<h3 id="1.4-パスワードを忘れた場合パスワード再設定"><span class="sec-num">1.4</span>パスワードを忘れた場合（パスワード再設定）</h3>
+<p>パスワードを忘れてしまった場合は、システム管理者にパスワードリセットを依頼してください（管理者側の発行手順は <a href="#37-パスワードリセット再設定リンクの発行">3.7</a> 参照）。管理者から届いた再設定用リンクを開くと、以下の「パスワード再設定」画面が表示されます。</p>
+<figure class="shot"><img src="./images/23_password_reset.png" alt="パスワード再設定画面"><figcaption>図 1-4　パスワード再設定画面</figcaption></figure>
+</div>
+<div class="sub-block keep">
+<h4 id="再設定手順">再設定手順</h4>
+<ol><li>管理者から案内されたパスワード再設定リンクをクリックします。</li><li><strong>新しいパスワード</strong> と <strong>確認用パスワード</strong> を入力します（<a href="#13-初回ログイン時のユーザー登録社員のみ">1.3</a> のパスワードルールに従ってください）。</li><li><strong>「再設定する」</strong> ボタンをクリックします。</li><li>ログイン画面へ戻り、「パスワードを再設定しました。」と表示されます。新しいパスワードでログインしてください。</li></ol>
+</div>
+<div class="keep"><aside class="callout"><div class="callout-title">再設定リンクの注意点</div><div class="bq-item">・再設定リンクは <strong>1回のみ有効</strong> です（一度パスワードを設定すると同じリンクは使えなくなります）。</div><div class="bq-item">・リンクに有効期限はありません。</div><div class="bq-item">・管理者が新しくリンクを再発行すると、以前発行された古いリンクは無効になります。</div><div class="bq-item">・無効なリンクを開いた場合は「再設定リンクが無効です。」の案内画面が表示されるため、管理者へ再発行を依頼してください。</div></aside></div>
+<div class="chapter-head page-break">
+<div class="chapter-header"><div class="chapter-kicker">第2章</div><h2 id="第2章-社員向け操作ガイド">社員向け操作ガイド</h2></div>
+<h3 id="2.1-ホーム画面の見方と店舗検索絞り込み"><span class="sec-num">2.1</span>ホーム画面の見方と店舗検索・絞り込み</h3>
+<p>ログインすると、社員ホーム画面が表示されます。</p>
+<figure class="shot"><img src="./images/04_employee_home.png" alt="社員ホーム画面"><figcaption>図 2-1　社員ホーム画面</figcaption></figure>
+</div>
+<div class="sub-block keep">
+<h4 id="画面上部メニューヘッダー">画面上部メニュー（ヘッダー）</h4>
+<ul><li><strong>メグルメ（ホームロゴ）</strong>：どの画面からでもクリックするとホーム画面へ戻ります。</li><li><strong>マイページ</strong>：自分の登録情報の確認・編集画面を開きます。</li><li><strong>領収書提出一覧</strong>：自分が提出した健康ランチ手当の領収書一覧を開きます。</li><li><strong>ログアウト</strong>：システムからログアウトします。</li></ul>
+</div>
+<div class="sub-block keep">
+<h4 id="今日のおすすめ">今日のおすすめ</h4>
+<ul><li>健康ランチ手当の対象かつ口コミ評価が登録されている店舗の中から、利用者ごとに毎日ランダムで <strong>最大3件</strong> が表示されます。</li><li>同じ日のあいだはページを再読み込みしても同じおすすめ店舗が維持されます。</li><li>対象店舗が1〜2件の場合はその件数のみ表示され、0件の場合は「今日のおすすめ」欄自体が非表示になります。</li></ul>
+</div>
+<div class="sub-block keep">
+<h4 id="店舗の検索絞り込み並び替え">店舗の検索・絞り込み・並び替え</h4>
+<p>店舗一覧の <strong>「絞り込み」</strong> をクリックすると、詳細な検索条件パネルが開きます。</p>
+<figure class="shot"><img src="./images/05_employee_home_filter.png" alt="社員ホーム画面（絞り込み展開）"><figcaption>図 2-2　社員ホーム画面（絞り込み展開）</figcaption></figure>
+</div>
+<table><thead><tr><th>操作項目</th><th>説明</th></tr></thead><tbody><tr><td><strong>店舗名検索</strong></td><td>店舗名を入力すると、1文字入力・削除するたびに自動で部分一致検索が行われます（店舗名の一部だけでもヒットします）。</td></tr><tr><td><strong>ジャンル</strong></td><td>以下の12ジャンルから選択して絞り込めます：<br>肉料理／揚げ物／寿司／海鮮／カレー／ラーメン／うどん・そば／定食・丼もの／ファストフード／中華／スイーツ／その他</td></tr><tr><td><strong>価格帯（下限／上限）</strong></td><td>下限〜上限（指定なし／500円〜5,000円）を指定すると、その範囲に重なる価格帯の店舗を抽出します。</td></tr><tr><td><strong>健康ランチ手当</strong></td><td>「対象」を選ぶと、健康ランチ手当の対象店舗のみ表示します。</td></tr><tr><td><strong>お気に入りのみ</strong></td><td>チェックを入れると、自分がお気に入り登録している店舗だけを表示します。</td></tr><tr><td><strong>並び替え</strong></td><td>新着順／評価の高い順／価格の安い順／価格の高い順で並び替えます（未評価・価格未設定の店舗は末尾に表示）。</td></tr><tr><td><strong>検索・絞り込み解除</strong></td><td>入力中の店舗名とすべての絞り込み条件をリセットし、全店舗一覧へ戻します。</td></tr></tbody></table>
+<div class="sub-block keep">
+<h4 id="ページ切替">ページ切替</h4>
+<ul><li>店舗一覧は <strong>1ページにつき30件</strong> 表示されます。31件以上ある場合は画面下部のページ番号（<code>1</code>, <code>2</code>, <code>次へ</code>）から切り替えます。</li></ul>
+</div>
+<div class="sec-lead keep page-break">
+<h3 id="2.2-店舗詳細の確認とお気に入り機能"><span class="sec-num">2.2</span>店舗詳細の確認とお気に入り機能</h3>
+<p>ホーム画面の店舗カードをクリックすると、店舗情報詳細画面が開きます。</p>
+<figure class="shot"><img src="./images/06_store_detail.png" alt="店舗情報詳細画面"><figcaption>図 2-3　店舗情報詳細画面</figcaption></figure>
+</div>
+<div class="sub-block keep">
+<h4 id="画面に表示される情報">画面に表示される情報</h4>
+<ul><li><strong>店舗写真・料理写真</strong>：登録されている写真が表示されます（未登録の場合は「店舗写真なし」「料理写真なし」と表示されます）。</li><li><strong>基本情報</strong>：店舗名・住所・電話番号・店休日・価格帯・ジャンル・健康ランチ手当の対象有無。</li><li><strong>評価</strong>：全口コミの平均評価（星5段階・小数第1位表示、口コミが0件のときは「評価なし」）。</li><li><strong>口コミ一覧</strong>：<strong>1ページにつき10件</strong> 表示され、11件以上ある場合は画面下部のページ切替で確認できます。</li><li><strong>一覧へ戻る</strong>：右上のボタンをクリックするとホーム画面へ戻ります。</li></ul>
+</div>
+<div class="sub-block keep">
+<h4 id="お気に入り機能">お気に入り機能</h4>
+<ul><li><strong>「お気に入り登録」</strong> ボタンをクリックすると、その店舗がお気に入りに追加され、横の <strong>登録人数</strong> が1増えます。ホーム画面の店舗カードにも <strong>★マーク</strong> が表示されます。</li><li>解除したい場合は <strong>「お気に入り解除」</strong> ボタンをクリックします。</li></ul>
+</div>
+<div class="sub-block keep">
+<h4 id="健康ランチ手当対象店舗の領収書提出">健康ランチ手当対象店舗の領収書提出</h4>
+<ul><li>「健康ランチ手当あり」と表示されている店舗詳細画面には <strong>「領収書提出」</strong> ボタンが表示され、その店舗を選択済みの状態で領収書提出画面へ進めます（対象外店舗にはボタンは表示されません）。</li></ul>
+</div>
+<div class="sec-lead keep page-break">
+<h3 id="2.3-店舗情報の登録編集削除"><span class="sec-num">2.3</span>店舗情報の登録・編集・削除</h3>
+<h4 id="店舗の新規登録">店舗の新規登録</h4>
+<ol><li>ホーム画面右上の <strong>「店舗登録」</strong> ボタンをクリックします。</li><li>店舗情報を入力します。</li></ol>
+</div>
+<table><thead><tr><th>項目名</th><th>必須／任意</th><th>入力ルール・補足</th></tr></thead><tbody><tr><td>店舗名</td><td>必須</td><td>最大150文字まで</td></tr><tr><td>住所</td><td>必須</td><td>店舗の所在地を入力</td></tr><tr><td>ジャンル</td><td>必須</td><td>12ジャンルから <strong>1〜5件</strong> まで複数選択可能</td></tr><tr><td>電話番号</td><td>任意</td><td>店舗の電話番号</td></tr><tr><td>店休日</td><td>任意</td><td><code>月</code>〜<code>日</code> のボタンをクリックして複数選択可能</td></tr><tr><td>価格帯</td><td>任意</td><td>最小価格〜最大価格（0円以上、最小≦最大）</td></tr><tr><td>店舗写真</td><td>任意</td><td>1枚まで（JPEG / PNG / WebP、大きい写真は自動圧縮）</td></tr><tr><td>料理写真</td><td>任意</td><td><strong>最大5枚</strong> まで（JPEG / PNG / WebP、大きい写真は自動圧縮）</td></tr></tbody></table>
+<figure class="shot"><img src="./images/07_store_create.png" alt="店舗情報登録画面"><figcaption>図 2-4　店舗情報登録画面</figcaption></figure>
+<div class="keep"><ol start="3"><li>店舗写真または料理写真の「ファイルを選択」から写真を選ぶと、<strong>写真プレビューの確認画面</strong> が開きます。写真に問題がなければ <strong>「登録」</strong> を押して確定します（別の写真にしたい場合は <strong>「再選択」</strong>、取り消す場合は右上の <strong><code>×</code></strong> を押します）。</li></ol></div>
+<figure class="shot"><img src="./images/24_photo_preview_modal.png" alt="写真プレビュー画面"><figcaption>図 2-5　写真プレビュー画面</figcaption></figure>
+<div class="keep"><ol start="4"><li>必要な項目をすべて入力したら、画面下部の <strong>「登録」</strong> ボタンをクリックします。</li><li><strong>「店舗情報の登録」確認画面</strong> が表示されます。問題なければ <strong>「登録する」</strong> をクリックして完了します（<strong>「キャンセル」</strong> または右上の <strong><code>×</code></strong> を押しても入力内容は消えずに登録画面へ戻るため、やり直しが可能です）。</li></ol></div>
+<figure class="shot"><img src="./images/08_store_create_confirm.png" alt="店舗情報登録確認画面"><figcaption>図 2-6　店舗情報登録確認画面</figcaption></figure>
+<div class="sub-block keep page-break">
+<h4 id="店舗の編集">店舗の編集</h4>
+<aside class="callout"><div class="callout-title">編集・削除できる権限の範囲</div><p>社員が編集・削除できるのは <strong>自分が登録した店舗のみ</strong> です。他の社員が登録した店舗の詳細画面には「店舗編集」ボタンは表示されません。</p></aside>
+</div>
+<div class="keep"><ol><li>自分が登録した店舗の詳細画面から <strong>「店舗編集」</strong> ボタンをクリックします。</li><li>変更したい項目や写真を編集します。登録済みの写真を差し替える場合は「ファイルを選択」、削除する場合は写真右上の <strong><code>×</code></strong> ボタンをクリックします（健康ランチ手当対象欄は管理者専用のため、社員画面では変更できません）。</li></ol></div>
+<figure class="shot"><img src="./images/09_store_edit.png" alt="店舗情報編集・削除画面"><figcaption>図 2-7　店舗情報編集・削除画面</figcaption></figure>
+<div class="keep"><ol start="3"><li>編集が終わったら <strong>「編集」</strong> ボタン → 確認画面で <strong>「編集する」</strong> をクリックすると変更が保存されます（「キャンセル」や <code>×</code> で閉じると変更は保存されません）。</li></ol></div>
+<div class="sub-block keep">
+<h4 id="店舗の削除">店舗の削除</h4>
+<ol><li>店舗情報編集・削除画面の下部にある <strong>「削除」</strong> ボタンをクリックします。</li><li><strong>「店舗情報の削除」確認画面</strong> が表示されます。削除対象の店舗名を確認し、問題なければ <strong>「削除する」</strong> をクリックします（取りやめる場合は「キャンセル」または <code>×</code> をクリックします）。</li></ol>
+</div>
+<figure class="shot"><img src="./images/25_store_delete_confirm.png" alt="店舗情報削除確認画面"><figcaption>図 2-8　店舗情報削除確認画面</figcaption></figure>
+<div class="keep"><aside class="callout"><div class="callout-title">注意（削除した店舗の領収書履歴）</div><p>店舗を削除すると通常の店舗一覧から表示されなくなりますが、その店舗ですでに提出済みの領収書履歴（店舗名・金額・利用日・レシート画像）は消えずに保持されます。</p></aside></div>
+<div class="sec-lead keep page-break">
+<h3 id="2.4-口コミの投稿編集削除"><span class="sec-num">2.4</span>口コミの投稿・編集・削除</h3>
+<h4 id="口コミの新規投稿">口コミの新規投稿</h4>
+<ol><li>店舗詳細画面の <strong>「口コミ登録」</strong> ボタンをクリックします。</li><li><strong>「口コミ登録」画面</strong> が開きます。<strong>評価（星1〜5・必須）</strong> をクリックして選択し、必要に応じて <strong>コメント（任意）</strong> を入力して <strong>「登録」</strong> ボタンをクリックします。</li><div class="sub-li">－ 1つの店舗に対して、1ユーザーが投稿できる口コミは <strong>1件まで</strong> です。</div></ol>
+<figure class="shot"><img src="./images/26_review_create_modal.png" alt="口コミ新規登録画面"><figcaption>図 2-9　口コミ新規登録画面</figcaption></figure>
+</div>
+<div class="sub-block keep">
+<h4 id="口コミの編集">口コミの編集</h4>
+<ol><li>すでに口コミを投稿した店舗では、ボタンが <strong>「口コミ編集」</strong> に変わります。クリックすると現在登録済みの星評価とコメントが入った編集画面が開きます。</li><li>評価やコメントを変更し、<strong>「完了」</strong> ボタンをクリックすると更新されます（右上の <code>×</code> で閉じると変更は保存されません）。</li></ol>
+</div>
+<figure class="shot"><img src="./images/10_review_modal.png" alt="口コミ編集画面"><figcaption>図 2-10　口コミ編集画面</figcaption></figure>
+<div class="sub-block keep page-break">
+<h4 id="口コミの削除と再投稿">口コミの削除と再投稿</h4>
+<ol><li>口コミ編集画面の赤い <strong>「削除」</strong> ボタンをクリックします。</li><li><strong>「口コミ削除確認」画面</strong> が表示されます。削除する口コミ内容を確認し、<strong>「削除」</strong> をクリックすると削除されます（取りやめる場合は <code>×</code> で閉じます）。</li><div class="sub-li">－ 自分の口コミを削除した後は、同じ店舗に対して新しく口コミを再投稿できます。</div></ol>
+</div>
+<figure class="shot"><img src="./images/27_review_delete_confirm.png" alt="口コミ削除確認画面"><figcaption>図 2-11　口コミ削除確認画面</figcaption></figure>
+<div class="sec-lead keep page-break">
+<h3 id="2.5-健康ランチ手当の領収書提出と確認"><span class="sec-num">2.5</span>健康ランチ手当の領収書提出と確認</h3>
+<h4 id="領収書の新規提出">領収書の新規提出</h4>
+<p>以下のいずれかの方法から「領収書提出」画面を開きます。</p>
+</div>
+<div class="keep"><ul><li>画面上部メニューの <strong>「領収書提出一覧」</strong> → 右上の <strong>「＋ 新規提出」</strong> ボタン</li><li>健康ランチ手当対象店舗の詳細画面 → <strong>「領収書提出」</strong> ボタン（該当店舗が自動で選ばれた状態で開きます）</li></ul></div>
+<figure class="shot"><img src="./images/11_receipt_create.png" alt="領収書提出画面"><figcaption>図 2-12　領収書提出画面</figcaption></figure>
+<div class="keep"><ol><li><strong>レシート・領収書の写真</strong>（必須）の「ファイルを選択」からレシートまたは領収書の写真を選びます（JPEG／PNG形式。大きい写真は自動で圧縮されます）。選んだ写真を取り消して選び直す場合は、写真右上の <code>×</code> をクリックします。</li><li><strong>店舗名</strong>（必須：健康ランチ手当の対象店舗のみ選択可能）、<strong>金額（円）</strong>（必須）、<strong>利用日（食事をした日）</strong>（必須）を入力します。</li><li>画面右下の <strong>「提出」</strong> ボタンをクリックします。「提出完了」と表示され、領収書提出一覧へ「未承認」として追加されます。</li></ol></div>
+<div class="sub-block keep">
+<h4 id="提出済み領収書の一覧と確認">提出済み領収書の一覧と確認</h4>
+<p>画面上部メニューの <strong>「領収書提出一覧」</strong> から、自分が提出した領収書を提出日時の新しい順に確認できます（<strong>1ページにつき10件</strong>、11件以上はページ切替で確認）。</p>
+<figure class="shot"><img src="./images/12_receipt_list_employee.png" alt="領収書提出一覧画面（社員）"><figcaption>図 2-13　領収書提出一覧画面（社員）</figcaption></figure>
+</div>
+<div class="keep"><ul><li><strong>絞り込み</strong>：利用日（開始／終了）や承認状況（すべて／未承認／承認／却下）を選んで「絞り込む」を押すと、条件に合う領収書だけを表示できます。</li><li><strong>詳細確認</strong>：一覧の行をクリックすると <strong>「提出領収書確認」画面</strong> が開き、提出したレシート画像・承認状況・却下された場合の <strong>却下理由</strong> を確認できます。</li></ul></div>
+<figure class="shot"><img src="./images/13_receipt_detail_employee.png" alt="提出領収書確認画面"><figcaption>図 2-14　提出領収書確認画面</figcaption></figure>
+<div class="keep"><aside class="callout"><div class="callout-title">注意（提出後の修正・却下時の再提出）</div><div class="bq-item">・一度提出した領収書の内容（店舗・金額・利用日・写真）は <strong>後から編集できません</strong>。</div><div class="bq-item">・入力ミスや写真の不鮮明などで <strong>「却下」</strong> された場合は、管理者のコメントを確認のうえ、<strong>「＋ 新規提出」から改めて領収書を提出</strong> してください。</div></aside></div>
+<div class="sec-lead keep page-break">
+<h3 id="2.6-マイページとユーザー情報パスワード変更"><span class="sec-num">2.6</span>マイページとユーザー情報・パスワード変更</h3>
+<p>画面上部メニューの <strong>「マイページ」</strong> をクリックすると、現在登録されている自分の情報を確認できます（セキュリティ保護のためパスワードは表示されません）。</p>
+<figure class="shot"><img src="./images/14_mypage.png" alt="マイページ画面"><figcaption>図 2-15　マイページ画面</figcaption></figure>
+</div>
+<div class="sub-block keep">
+<h4 id="登録情報パスワードの変更手順">登録情報・パスワードの変更手順</h4>
+<ol><li><strong>「ユーザー情報編集」</strong> ボタンをクリックすると、編集画面が開きます。</li></ol>
+</div>
+<figure class="shot"><img src="./images/15_mypage_edit.png" alt="ユーザー情報編集画面"><figcaption>図 2-16　ユーザー情報編集画面</figcaption></figure>
+<div class="keep"><ol start="2"><li>変更したい項目（ユーザー名・氏名・フリガナ・電話番号・メールアドレス）を修正します。</li><div class="sub-li">－ <strong>ユーザー名を変更すると、過去に投稿した口コミの投稿者名も自動的に新しいユーザー名へ更新されます</strong>（評価やコメント内容は変わりません）。</div><div class="sub-li">－ 他の社員と重複するメールアドレスは登録できません。</div><li>パスワードを変更したい場合は、下部の「パスワード変更」欄に <strong>現在のパスワード</strong>・<strong>新しいパスワード</strong>・<strong>新しいパスワード（確認用）</strong> の3つを入力します（変更しない場合は空欄のままで構いません。ルールは <a href="#13-初回ログイン時のユーザー登録社員のみ">1.3</a> 参照）。</li><li><strong>「完了」</strong> ボタンをクリックすると保存されます（右上の <code>×</code> で閉じると変更は破棄されます）。</li></ol></div>
+<div class="chapter-head page-break">
+<div class="chapter-header"><div class="chapter-kicker">第3章</div><h2 id="第3章-システム管理者向け操作ガイド">システム管理者向け操作ガイド</h2></div>
+<h3 id="3.1-管理者ホームとヘッダーメニュー"><span class="sec-num">3.1</span>管理者ホームとヘッダーメニュー</h3>
+<p>管理者アカウントでログインすると「管理者ホーム」が表示されます。</p>
+<figure class="shot"><img src="./images/16_admin_home.png" alt="管理者ホーム画面"><figcaption>図 3-1　管理者ホーム画面</figcaption></figure>
+</div>
+<div class="sub-block keep">
+<h4 id="社員画面との主な違い">社員画面との主な違い</h4>
+<ul><li>画面上部メニューに <strong>「ユーザー一覧」</strong> と <strong>「領収書提出一覧（全社員分）」</strong> が表示されます。</li><li>管理者には社員専用機能（店舗の新規登録ボタン、お気に入り登録・絞り込み、口コミ投稿、マイページ）は表示されません。</li><li>店舗検索・絞り込み・並び替え・ページ切替（30件/頁）の操作方法は社員画面（<a href="#21-ホーム画面の見方と店舗検索絞り込み">2.1</a>）と同じです。</li></ul>
+</div>
+<div class="sec-lead keep page-break">
+<h3 id="3.2-店舗情報の管理健康ランチ手当対象の設定口コミ削除"><span class="sec-num">3.2</span>店舗情報の管理・健康ランチ手当対象の設定・口コミ削除</h3>
+<h4 id="店舗の編集削除と健康ランチ手当対象の設定">店舗の編集・削除と健康ランチ手当対象の設定</h4>
+<ol><li>管理者ホームから対象店舗の詳細画面を開き、<strong>「店舗編集」</strong> ボタンをクリックします（管理者はどの社員が登録した店舗でも編集・削除できます）。</li><li>必要に応じて店舗名・住所・店休日・価格帯・ジャンル・写真を変更します。</li><li>画面左下の <strong>「健康ランチ手当対象」</strong> で <strong>「対象」</strong> または <strong>「対象外」</strong> を選択します。</li></ol>
+<figure class="shot"><img src="./images/17_admin_store_edit.png" alt="管理者店舗編集画面"><figcaption>図 3-2　管理者店舗編集画面</figcaption></figure>
+</div>
+<div class="keep"><ol start="4"><li><strong>「編集」</strong> ボタン → 確認画面で <strong>「編集する」</strong> をクリックして保存します。</li><div class="sub-li">－ 「対象」にした店舗は、社員ホームのカードに「健康ランチ手当あり」と表示され、領収書提出の対象になります。</div><div class="sub-li">－ 店舗を削除したい場合は「削除」ボタン → 削除確認画面で「削除する」をクリックします（提出済み領収書履歴は保持されます）。</div></ol></div>
+<div class="sub-block keep">
+<h4 id="不適切な口コミの削除">不適切な口コミの削除</h4>
+<ol><li>店舗詳細画面の口コミ一覧で、削除したい口コミの横にある赤い <strong>「削除」</strong> ボタンをクリックします（管理者は他人の口コミ内容を書き換えることはできず、削除のみ可能です）。</li><li><strong>「口コミ削除確認」画面</strong> が開きます。対象口コミを確認し、<strong>「削除」</strong> をクリックすると削除されます（取りやめる場合は <code>×</code> で閉じます）。</li></ol>
+</div>
+<figure class="shot"><img src="./images/28_admin_review_delete_confirm.png" alt="管理者側の口コミ削除確認画面"><figcaption>図 3-3　管理者側の口コミ削除確認画面</figcaption></figure>
+<div class="sec-lead keep page-break">
+<h3 id="3.3-領収書の確認と承認却下"><span class="sec-num">3.3</span>領収書の確認と承認・却下</h3>
+<p>画面上部メニューの <strong>「領収書提出一覧」</strong> をクリックすると、全社員から提出された領収書が <strong>利用日（食事をした日）の新しい順</strong>（同じ日付の場合は提出日時の新しい順）に <strong>1ページにつき10件</strong> 表示されます。</p>
+<figure class="shot"><img src="./images/18_admin_receipt_list.png" alt="管理者領収書提出一覧画面"><figcaption>図 3-4　管理者領収書提出一覧画面</figcaption></figure>
+</div>
+<div class="sub-block keep">
+<h4 id="絞り込み検索">絞り込み検索</h4>
+<ul><li><strong>利用日（開始／終了）</strong>：食事をした日の期間で絞り込めます（開始日・終了日の当日を含みます）。</li><li><strong>承認状態</strong>：「すべて」「未承認」「承認」「却下」から選んで「絞り込む」をクリックします。</li></ul>
+</div>
+<div class="sub-block keep">
+<h4 id="領収書の内容確認">領収書の内容確認</h4>
+<ol><li>確認したい行の右端にある <strong>「確認」</strong> ボタンをクリックします。</li><li><strong>「領収書確認・承認可否」画面</strong> が開きます。提出者名・店舗名・金額・利用日と、提出されたレシート画像の内容が一致しているか確認します。</li></ol>
+</div>
+<figure class="shot"><img src="./images/19_admin_receipt_detail.png" alt="領収書確認・承認可否画面"><figcaption>図 3-5　領収書確認・承認可否画面</figcaption></figure>
+<div class="sub-block keep page-break">
+<h4 id="承認する場合の手順">承認する場合の手順</h4>
+<ol><li>確認画面右下の <strong>「承認」</strong> ボタンをクリックします。</li><li><strong>承認確認画面</strong>（「この領収書を承認します。よろしいですか？」）が表示されます。問題なければ <strong>「承認する」</strong> をクリックします。</li><div class="sub-li">－ 取りやめる場合は <strong>「キャンセル」</strong> または右上の <strong><code>×</code></strong> をクリックすると、未承認のまま元の確認画面に戻ります。</div></ol>
+</div>
+<figure class="shot"><img src="./images/20_admin_receipt_approve_confirm.png" alt="承認確認画面"><figcaption>図 3-6　承認確認画面</figcaption></figure>
+<div class="sub-block keep page-break">
+<h4 id="却下する場合の手順">却下する場合の手順</h4>
+<ol><li>領収書確認画面の <strong>「却下コメント（却下するときは必須）」</strong> 欄に、社員へ伝える却下理由を入力します（必須・最大500文字。例：<code>金額が読み取れないため再提出をお願いします。</code>）。</li><li><strong>「却下」</strong> ボタンをクリックすると、入力した理由が表示された <strong>却下確認画面</strong> が開きます。</li><li>内容を確認し <strong>「却下する」</strong> をクリックすると確定し、社員側の画面にも却下理由が表示されます。</li><div class="sub-li">－ 取りやめる場合は <strong>「キャンセル」</strong> または右上の <strong><code>×</code></strong> をクリックします（入力した却下コメントは消えずに元の確認画面に残ります）。</div></ol>
+</div>
+<figure class="shot"><img src="./images/29_admin_receipt_reject_confirm.png" alt="却下確認画面"><figcaption>図 3-7　却下確認画面</figcaption></figure>
+<div class="keep"><aside class="callout"><div class="callout-title">重要（確定後の変更不可）</div><p>一度 <strong>「承認」または「却下」を確定した領収書は、後から状態を変更できません</strong>（別タブ等から同時に重複操作を行った場合もエラーで拒否されます）。金額・日付・画像を十分に確認してから確定してください。</p></aside></div>
+<div class="sec-lead keep page-break">
+<h3 id="3.4-ユーザー一覧の検索並び替え"><span class="sec-num">3.4</span>ユーザー一覧の検索・並び替え</h3>
+<p>画面上部メニューの <strong>「ユーザー一覧」</strong> をクリックすると、登録済みの社員一覧が <strong>1ページにつき10件</strong> 表示されます（11人以上いる場合は画面下部のページ切替で確認します）。</p>
+<figure class="shot"><img src="./images/21_admin_user_list.png" alt="ユーザー一覧画面"><figcaption>図 3-8　ユーザー一覧画面</figcaption></figure>
+</div>
+<div class="sub-block keep">
+<h4 id="一覧でできる操作">一覧でできる操作</h4>
+<ul><li><strong>絞り込み（検索）</strong>：氏名または社員IDの一部を入力して「検索」を押すと該当社員を抽出できます。</li><li><strong>並び替え</strong>：五十音順／五十音逆順／社員ID昇順／社員ID降順の4種類で並び替えられます。</li><li><strong>削除済みのみ</strong>：チェックを入れて検索すると、過去に削除した社員の履歴を確認できます（<a href="#38-ユーザーの削除と削除済みユーザーの確認">3.8</a> 参照）。</li><li><strong>各行の操作ボタン</strong>：各社員の行から「参照」「削除」「パスワードリセット」を実行できます。</li></ul>
+</div>
+<div class="sec-lead keep page-break">
+<h3 id="3.5-新規アカウントの作成と初期パスワードの案内"><span class="sec-num">3.5</span>新規アカウントの作成と初期パスワードの案内</h3>
+<p>新しく社員がメグルメを利用できるようにする手順です。</p>
+<h4 id="アカウント作成手順">アカウント作成手順</h4>
+<ol><li>ユーザー一覧画面の右上にある <strong>「＋ ユーザー登録」</strong> ボタンをクリックします。</li><li><strong>「ユーザー登録」画面</strong> が開きます。以下の3項目（すべて必須）を入力します。</li><div class="sub-li">－ <strong>氏名</strong>（例：<code>鈴木 花子</code>）</div><div class="sub-li">－ <strong>社員ID</strong>（他の社員と重複しない固有のID。過去に削除した社員のIDは再利用不可）</div><div class="sub-li">－ <strong>メールアドレス</strong>（他の社員と重複しないアドレス。過去に削除した社員のアドレスも再利用不可）</div></ol>
+<figure class="shot"><img src="./images/30_admin_user_create_modal.png" alt="ユーザー登録画面"><figcaption>図 3-9　ユーザー登録画面</figcaption></figure>
+</div>
+<div class="keep"><ol start="3"><li>入力内容を確認し、右下の <strong>「登録」</strong> ボタンをクリックします（取りやめる場合は右上の <code>×</code> で閉じます）。</li><li>登録が完了すると <strong>初期パスワードが自動発行</strong> され、アカウント登録のお知らせ画面（メールプレビュー／通知メール）が表示されます。</li></ol></div>
+<figure class="shot"><img src="./images/31_admin_user_create_done.png" alt="新規ユーザー登録完了・初期パスワード表示画面"><figcaption>図 3-10　新規ユーザー登録完了・初期パスワード表示画面</figcaption></figure>
+<div class="keep"><ol start="5"><li>画面に表示された <strong>社員ID</strong> と <strong>初期パスワード</strong> を対象社員本人へ個別に案内します。</li><div class="sub-li">－ 案内を受け取った社員は、初回ログイン後に自分のフリガナ・電話番号・ユーザー名・新しいパスワードを設定して利用を開始します（<a href="#13-初回ログイン時のユーザー登録社員のみ">1.3</a> 参照）。</div><div class="sub-li">－ 画面右上の <strong>「ユーザー一覧へ戻る」</strong> をクリックすると一覧へ戻れます。</div></ol></div>
+<div class="sec-lead keep page-break">
+<h3 id="3.6-ユーザー情報の参照と編集"><span class="sec-num">3.6</span>ユーザー情報の参照と編集</h3>
+<h4 id="登録情報の参照">登録情報の参照</h4>
+<ol><li>ユーザー一覧画面で対象社員の行にある <strong>「参照」</strong> ボタンをクリックします。</li><li><strong>「ユーザー参照」画面</strong> が開き、対象社員のユーザー名・氏名・フリガナ・社員ID・電話番号・メールアドレスを確認できます（初回登録が完了していない社員は未登録項目が「未登録」と表示されます）。</li></ol>
+<figure class="shot"><img src="./images/22_admin_user_detail.png" alt="ユーザー参照画面"><figcaption>図 3-11　ユーザー参照画面</figcaption></figure>
+</div>
+<div class="sub-block keep">
+<h4 id="登録情報の編集">登録情報の編集</h4>
+<ol><li>ユーザー参照画面の左下にある <strong>「ユーザー情報編集」</strong> ボタンをクリックします。</li><li><strong>「ユーザー情報編集」画面</strong> が開きます。変更したい項目を修正し、右下の <strong>「完了」</strong> ボタンをクリックします（取りやめる場合は「キャンセル」または <code>×</code> をクリックします）。</li></ol>
+</div>
+<figure class="shot"><img src="./images/32_admin_user_edit_modal.png" alt="管理者ユーザー情報編集画面"><figcaption>図 3-12　管理者ユーザー情報編集画面</figcaption></figure>
+<div class="keep"><aside class="callout"><div class="callout-title">管理者が編集できる項目・できない項目</div><div class="bq-item">・<strong>編集できる項目</strong>：氏名（必須）・フリガナ（必須）・電話番号・メールアドレス（必須・他社員と重複不可）</div><div class="bq-item">・<strong>編集できない項目</strong>：<strong>社員ID</strong>（画面上部へ表示のみ）、<strong>ユーザー名</strong>、<strong>パスワード</strong>（ユーザー名・パスワードは社員本人がマイページまたは再設定画面から変更します）</div></aside></div>
+<div class="sec-lead keep page-break">
+<h3 id="3.7-パスワードリセット再設定リンクの発行"><span class="sec-num">3.7</span>パスワードリセット（再設定リンクの発行）</h3>
+<p>社員がパスワードを忘れた場合や、5回連続の入力ミスでアカウントがロックされた場合に、管理者からパスワード再設定リンクを発行する手順です。</p>
+<h4 id="発行手順">発行手順</h4>
+<ol><li>ユーザー一覧画面の対象行にある <strong>「パスワードリセット」</strong> ボタン（またはユーザー参照画面の「パスワードリセット」ボタン）をクリックします。</li><li><strong>「パスワードリセット」確認画面</strong> が開きます。対象社員の氏名を確認し、<strong>「パスワードリセット」</strong> ボタンをクリックします（取りやめる場合は「キャンセル」または <code>×</code> をクリックします）。</li></ol>
+<figure class="shot"><img src="./images/33_admin_user_reset_confirm.png" alt="パスワードリセット確認画面"><figcaption>図 3-13　パスワードリセット確認画面</figcaption></figure>
+</div>
+<div class="keep"><ol start="3"><li>実行すると、対象社員宛の <strong>パスワード再設定メール（リンク発行画面）</strong> が表示されます。</li><li>発行された再設定リンクを対象社員へ案内してください。社員がリンクを開いて新しいパスワードを設定すると、新しいパスワードでログインできるようになります（社員側の手順は <a href="#14-パスワードを忘れた場合パスワード再設定">1.4</a> 参照）。</li></ol></div>
+<figure class="shot"><img src="./images/34_admin_user_reset_done.png" alt="パスワード再設定リンク発行画面"><figcaption>図 3-14　パスワード再設定リンク発行画面</figcaption></figure>
+<div class="keep"><aside class="callout"><div class="callout-title">注意</div><div class="bq-item">・リンクは <strong>1回限り有効</strong> です。</div><div class="bq-item">・再度パスワードリセットを実行すると、以前に発行したリンクは無効になります。</div></aside></div>
+<div class="sec-lead keep page-break">
+<h3 id="3.8-ユーザーの削除と削除済みユーザーの確認"><span class="sec-num">3.8</span>ユーザーの削除と削除済みユーザーの確認</h3>
+<p>退職や異動などで利用を停止する社員のアカウントを削除する手順です。</p>
+<h4 id="削除手順">削除手順</h4>
+<ol><li>ユーザー一覧画面の対象行にある <strong>「削除」</strong> ボタン（またはユーザー参照画面の「ユーザー削除」ボタン）をクリックします。</li><li><strong>「ユーザー情報削除」確認画面</strong> が開きます。対象社員の氏名と注意事項をよく確認し、赤い <strong>「削除」</strong> ボタンをクリックします（取りやめる場合は「キャンセル」または <code>×</code> をクリックします）。</li></ol>
+<figure class="shot"><img src="./images/35_admin_user_delete_confirm.png" alt="ユーザー削除確認画面"><figcaption>図 3-15　ユーザー削除確認画面</figcaption></figure>
+</div>
+<div class="keep"><aside class="callout"><div class="callout-title">重要（ユーザー削除時の注意点）</div><div class="bq-item">1. 削除したユーザーはログインできなくなり、<strong>画面から元に戻すことはできません</strong>。</div><div class="bq-item">2. 削除したユーザーの <strong>社員ID・メールアドレスは、新しいユーザーの登録には再利用できません</strong>。</div><div class="bq-item">3. 削除された社員が過去に作成した <strong>店舗情報・口コミ・領収書は削除されずに保持</strong> されます。</div><div class="bq-item">・口コミの投稿者名：一般社員画面では <strong>「削除済みユーザー」</strong>、管理者画面では <strong>「元のユーザー名 ＋ 削除済みユーザー」</strong> と表示されます。</div><div class="bq-item">・領収書一覧の提出者名：会計履歴の証跡として <strong>削除前の元の氏名</strong> がそのまま保持されます。</div></aside></div>
+<div class="sub-block keep">
+<h4 id="削除済みユーザーの確認方法">削除済みユーザーの確認方法</h4>
+<p>ユーザー一覧画面で <strong>「削除済みのみ」</strong> にチェックを入れて <strong>「検索」</strong> をクリックすると、過去に削除した社員が「削除済み」ラベル付きで一覧表示され、「参照」から登録当時の情報を確認できます。</p>
+<figure class="shot"><img src="./images/36_admin_user_deleted_filter.png" alt="削除済みユーザー一覧画面"><figcaption>図 3-16　削除済みユーザー一覧画面</figcaption></figure>
+</div>
+<div class="chapter-head page-break">
+<div class="chapter-header"><div class="chapter-kicker">第4章</div><h2 id="第4章-付録よくある質問トラブルシューティング">付録（よくある質問・トラブルシューティング）</h2></div>
+<h3 id="4.1-ログインできないアカウントがロックされた場合"><span class="sec-num">4.1</span>ログインできない・アカウントがロックされた場合</h3>
+</div>
+<div class="keep"><ul><li><strong>「社員IDかパスワードが違います」と表示される場合</strong></li><li class="sub-item">キーボードの全角／半角、大文字／小文字、前後の余分なスペースが入っていないか確認してください。</li><li class="sub-item">削除済みのアカウントでログインしようとした場合も同じメッセージが表示されます。</li><li><strong>「アカウントがロックされています。管理者に連絡してください。」と表示される場合</strong></li><li class="sub-item">パスワードを <strong>5回連続で間違えた</strong> ためログイン制限がかかっています。システム管理者へ連絡し、パスワードリセット（<a href="#37-パスワードリセット再設定リンクの発行">3.7</a>）を依頼してください。</li><li class="sub-item">※ロック中に誤ったパスワードを入力した場合は、セキュリティ保護のためロック状態は表示されず、通常の認証失敗メッセージが表示されます。</li></ul></div>
+<div class="sec-lead keep">
+<h3 id="4.2-写真アップロードの仕様と自動圧縮"><span class="sec-num">4.2</span>写真アップロードの仕様と自動圧縮</h3>
+</div>
+<table><thead><tr><th>アップロード種別</th><th>対応ファイル形式</th><th>容量目安</th><th>枚数上限</th></tr></thead><tbody><tr><td>店舗写真</td><td>JPEG / PNG / WebP</td><td>1枚 5 MiB まで</td><td>1枚</td></tr><tr><td>料理写真</td><td>JPEG / PNG / WebP</td><td>1枚 5 MiB まで</td><td>最大5枚</td></tr><tr><td>レシート・領収書写真</td><td>JPEG / PNG</td><td>2 MiB まで</td><td>1枚（必須）</td></tr></tbody></table>
+<div class="keep"><ul><li>上記の上限を超える大きい写真（スマートフォンで撮った高画質写真など）を選んだ場合でも、<strong>アップロード前に自動で圧縮</strong> されて登録・提出できます。</li><li>テキストファイルやPDFなど、対応形式以外のファイルはエラーが表示されアップロードできません。</li></ul></div>
+<div class="sec-lead keep">
+<h3 id="4.3-主なエラーメッセージ一覧と対処方法"><span class="sec-num">4.3</span>主なエラーメッセージ一覧と対処方法</h3>
+</div>
+<table><thead><tr><th>画面</th><th>エラーメッセージ</th><th>原因と対処方法</th></tr></thead><tbody><tr><td>ログイン</td><td><code>社員IDかパスワードが違います</code></td><td>社員ID・パスワードの誤り、または削除済みアカウント。入力内容を確認してください。</td></tr><tr><td>ログイン</td><td><code>アカウントがロックされています。管理者に連絡してください。</code></td><td>5回連続の認証失敗によるロック。システム管理者へ連絡してください。</td></tr><tr><td>初回登録／マイページ</td><td><code>パスワードは8文字以上で、半角英字・数字・記号をそれぞれ1文字以上含めてください。</code></td><td>パスワード要件を満たしていません。英字・数字・記号を各1文字以上含め、8文字以上で設定してください。</td></tr><tr><td>マイページ</td><td><code>パスワードは72バイト以内で入力してください。</code></td><td>パスワードが長すぎます。半角72文字（全角約24文字）以内で設定してください。</td></tr><tr><td>店舗登録／編集</td><td><code>ジャンルは最大5つまで選択できます。</code></td><td>選択できるジャンルは5つまでです。不要なジャンルを解除してから選択してください。</td></tr><tr><td>店舗登録／編集</td><td><code>料理写真は最大5枚までです。</code></td><td>すでに5枚登録されています。差し替える場合は既存写真の <code>×</code> で削除してから追加してください。</td></tr><tr><td>店舗／領収書</td><td><code>JPEG・PNG・WebP形式の写真を選んでください。</code> / <code>JPEG・PNG形式の写真を選んでください。</code></td><td>非対応のファイル形式です。対応形式の画像ファイルを選択してください。</td></tr><tr><td>口コミ登録</td><td><code>星評価を選択してください。</code></td><td>星評価（1〜5）が未選択です。星を選択してから登録してください。</td></tr><tr><td>口コミ登録</td><td><code>この店舗には既に口コミを登録しています。</code></td><td>1店舗につき1件までです。既存の口コミを「口コミ編集」から更新してください。</td></tr><tr><td>領収書提出</td><td><code>すべて入力してください</code></td><td>必須項目（写真・店舗名・金額・利用日）に未入力があります。全項目を入力してください。</td></tr><tr><td>管理者領収書確認</td><td><code>却下する理由を入力してください。</code></td><td>却下時は却下コメントが必須です。理由を入力してから却下してください。</td></tr><tr><td>管理者領収書確認</td><td><code>この領収書はすでに処理済みです。</code></td><td>別の画面等で既に承認／却下済みです。画面を再読み込みして最新状態を確認してください。</td></tr><tr><td>パスワード再設定</td><td><code>再設定リンクが無効です。管理者に再送をご依頼ください。</code></td><td>使用済み、再発行前、または不正なリンクです。管理者へ再発行を依頼してください。</td></tr></tbody></table>
+</body>
+</html>
