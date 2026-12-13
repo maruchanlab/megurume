@@ -35,7 +35,7 @@ class SampleData
     public function hasData(): bool
     {
         foreach (array_slice(self::TABLES, 0, 7) as $table) {
-            if (! Schema::hasTable($table)) {
+            if ($table === 'genres' || ! Schema::hasTable($table)) {
                 continue;
             }
             $query = DB::table($table);
