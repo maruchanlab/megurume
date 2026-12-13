@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Support\SampleData;
 use Database\Seeders\EmployeeSampleSeeder;
+use Database\Seeders\GenreSeeder;
 use Database\Seeders\SystemTestSeeder;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -187,6 +188,8 @@ class SampleDataCommandTest extends TestCase
 
     public function test_system_test_start_has_accounts_and_genres_but_no_registered_restaurants(): void
     {
+        $this->seed(GenreSeeder::class);
+
         $this->artisan('sample:setup', ['--pattern' => 'system-test-start'])->assertSuccessful();
 
         $this->assertDatabaseCount('users', 14);

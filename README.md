@@ -34,7 +34,7 @@ Docker Desktopを起動しておきます。
 4. VS Codeに「Reopen in Container」と表示されたら選びます。表示されない場合は、`F1`または`Ctrl+Shift+P`を押して **Dev Containers: Reopen in Container** を選びます。
 5. 初回はコンテナ作成とLaravelの準備に数分かかります。ブラウザーで`http://localhost:8000`を開きます。ブラウザーは自動起動しない設定です。
 
-初回準備ではMigrationの実行とテスト用管理者adminの作成まで行います。店舗や領収書などのサンプルは自動投入しません。コンテナを再構築しても、設定済みのアプリキーと管理者は維持します。
+初回準備ではMigrationの実行と、テスト用管理者admin・ジャンルマスターの作成まで行います。店舗や領収書などのサンプルは自動投入しません。コンテナを再構築しても、設定済みのアプリキーと管理者は維持します。
 
 通常はここまでです。以後はGitHub Desktopからリポジトリを開き、VS Codeの案内に従ってコンテナで開きます。コンテナ停止時はVS Codeを閉じるか、コマンドパレットから **Dev Containers: Reopen Folder Locally** を選びます。
 
